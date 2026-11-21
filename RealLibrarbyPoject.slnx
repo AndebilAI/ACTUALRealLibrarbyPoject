@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="RealLibrarbyPoject/RealLibrarbyPoject.csproj" />
+  <Project Path="TestRealLibrarbyPoject1/TestRealLibrarbyPoject1.csproj" Id="5c9841d2-7369-4cc9-a6fd-5a817b67f7cd" />
 </Solution>
