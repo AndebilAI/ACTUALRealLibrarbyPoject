@@ -9,8 +9,10 @@ on:
 env:
   AZURE_WEBAPP_NAME: rgislibrarby26
   IMAGE_NAME: librarbypoject
-  # CHANGE THIS to the real path of your MSTest project file
   TEST_PROJECT: TestRealLibrarbyPoject1/TestRealLibrarbyPoject1.csproj
+  # Functional tests (Postman / Newman)
+  POSTMAN_COLLECTION: Tests/postman/RealLibraryPoject_API.postman_collection.json
+  API_PORT: 8080
 
 jobs:
   test:
@@ -71,9 +73,102 @@ jobs:
             TestResults
             CoverageReport
 
-  build:
+  functional-tests:
     runs-on: ubuntu-latest
     needs: test
+    permissions:
+      contents: read
+      checks: write
+
+    # Throwaway PostgreSQL database that only exists during this job
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: librarby_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d librarby_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build Docker image (local, no push)
+        run: docker build -t ${{ env.IMAGE_NAME }}:ci -f ./Dockerfile .
+
+      # --network host: the container reaches Postgres on localhost:5432
+      # and the API is available on localhost:8080 (no -p needed).
+      - name: Start API container
+        run: >
+          docker run -d --name rgis-api
+          --network host
+          -e ASPNETCORE_ENVIRONMENT=Development
+          -e ASPNETCORE_HTTP_PORTS=${{ env.API_PORT }}
+          -e "ConnectionStrings__DefaultConnection=Host=localhost;Port=5432;Database=librarby_ci;Username=ci;Password=ci_password"
+          -e RunMigrationsOnStartup=true
+          ${{ env.IMAGE_NAME }}:ci
+
+      - name: Wait for API
+        run: |
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null http://localhost:${{ env.API_PORT }}; then
+              echo "API is ready"; exit 0
+            fi
+            echo "Waiting for API ($i/30)..."; sleep 2
+          done
+          echo "API did not start"; docker logs rgis-api; exit 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Newman
+        run: npm install -g newman newman-reporter-htmlextra
+
+      - name: Check Postman collection exists
+        run: |
+          if [ ! -f "${{ env.POSTMAN_COLLECTION }}" ]; then
+            echo "::error::Collection ${{ env.POSTMAN_COLLECTION }} does not exist in the repository"; exit 1
+          fi
+
+      - name: Run Postman functional tests
+        run: >
+          newman run "${{ env.POSTMAN_COLLECTION }}"
+          --env-var "baseUrl=http://localhost:${{ env.API_PORT }}"
+          --reporters cli,junit,htmlextra
+          --reporter-junit-export NewmanResults/newman-results.xml
+          --reporter-htmlextra-export NewmanResults/newman-report.html
+
+      - name: API container logs (on failure)
+        if: failure()
+        run: docker logs rgis-api
+
+      - name: Functional test report
+        uses: dorny/test-reporter@v2
+        if: always()
+        with:
+          name: Postman funkcionalni testi
+          path: NewmanResults/*.xml
+          reporter: java-junit
+
+      - name: Upload Newman results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: functional-test-results
+          path: NewmanResults
+
+  build:
+    runs-on: ubuntu-latest
+    needs: functional-tests
     if: github.event_name == 'push'
 
     steps:
