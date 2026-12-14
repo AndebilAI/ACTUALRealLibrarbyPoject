@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/{{editId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"title":"Izposojena {{run}}","author":"Vladimir Bartol","isbn":"{{isbn}}","genre":"Roman","year":1938}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("availableCopies changed", () => { pm.expect(pm.response.json().book.availableCopies).to.equal(0); });
+    language: text/javascript
+order: 18000

@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/{{editId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"title":"Alamut {{run}}","author":"Vladimir Bartol","isbn":"{{otherIsbn}}","genre":"Roman","year":1938}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 409", () => pm.response.to.have.status(409));
+      pm.test("Code is isbn_exists", () => { pm.expect(pm.response.json().code).to.equal("isbn_exists"); });
+    language: text/javascript
+order: 9000

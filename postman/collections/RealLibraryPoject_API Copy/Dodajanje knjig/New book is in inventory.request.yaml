@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/inventory"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Book is listed", () => { pm.expect(pm.response.json().map(b => b.id)).to.include(Number(pm.collectionVariables.get("bookId"))); });
+    language: text/javascript
+order: 2000

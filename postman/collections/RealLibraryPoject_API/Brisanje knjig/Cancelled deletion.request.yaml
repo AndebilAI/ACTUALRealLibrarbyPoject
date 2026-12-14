@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/{{delId}}?confirm=false"
+method: DELETE
+queryParams:
+  confirm: "false"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 409", () => pm.response.to.have.status(409));
+      pm.test("Code is confirmation_required", () => { pm.expect(pm.response.json().code).to.equal("confirmation_required"); });
+    language: text/javascript
+order: 2000

@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books?genre=Roman"
+method: GET
+queryParams:
+  genre: Roman
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Book is not listed", () => { pm.expect(pm.response.json().map(b => b.id)).to.not.include(Number(pm.collectionVariables.get("delId"))); });
+    language: text/javascript
+order: 7000

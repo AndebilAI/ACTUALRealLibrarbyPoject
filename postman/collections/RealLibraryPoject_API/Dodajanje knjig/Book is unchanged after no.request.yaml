@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/{{bookId}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Still two copies and old title", () => { const b = pm.response.json(); pm.expect(b.totalCopies).to.equal(2); pm.expect(b.title).to.include("Alamut"); });
+    language: text/javascript
+order: 9000

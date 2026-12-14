@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/{{editId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"title":"Nov naslov {{run}}","author":"Nov avtor","isbn":"{{isbn}}","genre":"Poezija","year":2000}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("year changed", () => { pm.expect(pm.response.json().book.year).to.equal(2000); });
+    language: text/javascript
+order: 8000
