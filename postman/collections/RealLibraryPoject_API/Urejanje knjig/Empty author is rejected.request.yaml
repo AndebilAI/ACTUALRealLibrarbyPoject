@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/{{editId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"title":"Alamut {{run}}","author":"","isbn":"{{isbn}}","genre":"Roman","year":1938}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 400", () => pm.response.to.have.status(400));
+      pm.test("Error is on author", () => { pm.expect(pm.response.json().errors).to.have.property("author"); });
+    language: text/javascript
+order: 11000

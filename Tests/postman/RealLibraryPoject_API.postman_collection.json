@@ -1,347 +1,2604 @@
 {
-  "info": {
-    "_postman_id": "c17ee0de-b868-4364-a45b-627ab8324da2",
-    "name": "RealLibraryPoject_API",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "60708208",
-    "_collection_link": "https://go.postman.co/collection/60708208-c17ee0de-b868-4364-a45b-627ab8324da2?source=collection_link"
-  },
-  "item": [
-    {
-      "name": "Register - valid",
-      "event": [
-        {
-          "listen": "prerequest",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.collectionVariables.set(\"email\", \"user\" + Date.now() + \"@example.com\");",
-              "pm.collectionVariables.set(\"password\", \"Test123!\");"
-            ]
-          }
-        },
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
-              "pm.test(\"Returns id and the email\", () => {",
-              "    const json = pm.response.json();",
-              "    pm.expect(json).to.have.property(\"id\");",
-              "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"email\"));",
-              "});",
-              "pm.test(\"Response time under 2000 ms\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/api/auth/register",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "auth",
-            "register"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Register - duplicate",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-              "pm.test(\"Error says already taken\", () => {",
-              "    const json = pm.response.json();",
-              "    pm.expect(json.errors).to.be.an(\"array\").that.is.not.empty;",
-              "    pm.expect(json.errors.join(\" \")).to.include(\"already taken\");",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/api/auth/register",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "auth",
-            "register"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Register - weak password",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-              "pm.test(\"Returns a list of errors\", () => {",
-              "    pm.expect(pm.response.json().errors).to.be.an(\"array\").that.is.not.empty;",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/api/auth/register",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "auth",
-            "register"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Login - valid",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"Sets a login cookie\", () => pm.response.to.have.header(\"Set-Cookie\"));",
-              "pm.test(\"Returns the email\", () => {",
-              "    pm.expect(pm.response.json().email).to.equal(pm.collectionVariables.get(\"email\"));",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/api/auth/login",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "auth",
-            "login"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Me - logged in",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"Returns the logged-in user\", () => {",
-              "    const json = pm.response.json();",
-              "    pm.expect(json).to.have.property(\"id\");",
-              "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"email\"));",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/auth/me",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "auth",
-            "me"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Logout",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));",
-              "pm.test(\"Body is empty\", () => pm.expect(pm.response.text()).to.equal(\"\"));"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/auth/logout",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "auth",
-            "logout"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Me - logged out",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/auth/me",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "auth",
-            "me"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Login - wrong password",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
-              "pm.test(\"Returns an error message\", () => {",
-              "    pm.expect(pm.response.json().error).to.equal(\"Invalid email or password.\");",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\"email\":\"{{email}}\",\"password\":\"WrongPass1!\"}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/api/auth/login",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "auth",
-            "login"
-          ]
-        }
-      },
-      "response": []
-    }
-  ],
-  "variable": [
-    {
-      "key": "baseUrl",
-      "value": ""
-    },
-    {
-      "key": "email",
-      "value": ""
-    },
-    {
-      "key": "password",
-      "value": ""
-    }
-  ]
+	"info": {
+		"_postman_id": "c17ee0de-b868-4364-a45b-627ab8324da2",
+		"name": "RealLibraryPoject_API",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "60708208",
+		"_collection_link": "https://go.postman.co/collection/60708208-c17ee0de-b868-4364-a45b-627ab8324da2?source=collection_link"
+	},
+	"item": [
+		{
+			"name": "Register - valid",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.collectionVariables.set(\"email\", \"user\" + Date.now() + \"@example.com\");",
+							"pm.collectionVariables.set(\"password\", \"Test123!\");"
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+							"pm.test(\"Returns id and the email\", () => {",
+							"    const json = pm.response.json();",
+							"    pm.expect(json).to.have.property(\"id\");",
+							"    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"email\"));",
+							"});",
+							"pm.test(\"Response time under 2000 ms\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/auth/register",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"auth",
+						"register"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Register - duplicate",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+							"pm.test(\"Error says already taken\", () => {",
+							"    const json = pm.response.json();",
+							"    pm.expect(json.errors).to.be.an(\"array\").that.is.not.empty;",
+							"    pm.expect(json.errors.join(\" \")).to.include(\"already taken\");",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/auth/register",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"auth",
+						"register"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Register - weak password",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+							"pm.test(\"Returns a list of errors\", () => {",
+							"    pm.expect(pm.response.json().errors).to.be.an(\"array\").that.is.not.empty;",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/auth/register",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"auth",
+						"register"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Login - valid",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+							"pm.test(\"Sets a login cookie\", () => pm.response.to.have.header(\"Set-Cookie\"));",
+							"pm.test(\"Returns the email\", () => {",
+							"    pm.expect(pm.response.json().email).to.equal(pm.collectionVariables.get(\"email\"));",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/auth/login",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"auth",
+						"login"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Me - logged in",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+							"pm.test(\"Returns the logged-in user\", () => {",
+							"    const json = pm.response.json();",
+							"    pm.expect(json).to.have.property(\"id\");",
+							"    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"email\"));",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/auth/me",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"auth",
+						"me"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Logout",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test(\"Status is 204\", () => pm.response.to.have.status(204));",
+							"pm.test(\"Body is empty\", () => pm.expect(pm.response.text()).to.equal(\"\"));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/auth/logout",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"auth",
+						"logout"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Me - logged out",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/auth/me",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"auth",
+						"me"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Login - wrong password",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+							"pm.test(\"Returns an error message\", () => {",
+							"    pm.expect(pm.response.json().error).to.equal(\"Invalid email or password.\");",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"email\":\"{{email}}\",\"password\":\"WrongPass1!\"}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/auth/login",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"auth",
+						"login"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Access",
+			"item": [
+				{
+					"name": "Books without login",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"set('member', 'member' + Date.now() + '@example.com');"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books"
+					},
+					"response": []
+				},
+				{
+					"name": "Register member",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/auth/register",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"email\":\"{{member}}\",\"password\":\"Test123!\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Log in as member",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/auth/login",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"email\":\"{{member}}\",\"password\":\"Test123!\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Member cannot add a book",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"set('isbn', isbn13());"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 403\", () => pm.response.to.have.status(403));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Log in as librarian",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/auth/login",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Dodajanje knjig",
+			"item": [
+				{
+					"name": "Add with all required fields",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"set('isbn', isbn13());",
+									"set('run', Date.now());"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+									"pm.collectionVariables.set(\"bookId\", pm.response.json().book.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "New book is in inventory",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Book is listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.include(Number(pm.collectionVariables.get(\"bookId\"))); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/inventory"
+					},
+					"response": []
+				},
+				{
+					"name": "Empty title",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"Error is on title\", () => { pm.expect(pm.response.json().errors).to.have.property(\"title\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Empty author",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"Error is on author\", () => { pm.expect(pm.response.json().errors).to.have.property(\"author\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Empty ISBN",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"Error is on isbn\", () => { pm.expect(pm.response.json().errors).to.have.property(\"isbn\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Existing ISBN asks about copies",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+									"pm.test(\"Code is isbn_exists\", () => { pm.expect(pm.response.json().code).to.equal(\"isbn_exists\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Answer yes adds a copy",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Code is copies_increased\", () => { pm.expect(pm.response.json().code).to.equal(\"copies_increased\"); });",
+									"pm.test(\"Two copies\", () => { pm.expect(pm.response.json().book.totalCopies).to.equal(2); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938,\"increaseCopies\":true}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Answer no saves nothing",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Code is nothing_saved\", () => { pm.expect(pm.response.json().code).to.equal(\"nothing_saved\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Drug naslov\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938,\"increaseCopies\":false}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Book is unchanged after no",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Still two copies and old title\", () => { const b = pm.response.json(); pm.expect(b.totalCopies).to.equal(2); pm.expect(b.title).to.include(\"Alamut\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{bookId}}"
+					},
+					"response": []
+				},
+				{
+					"name": "ISBN-13",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"set('isbn', isbn13());"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "ISBN-10",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"let b = String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"const c = (11 - [...b].reduce((a, d, i) => a + Number(d) * (10 - i), 0) % 11) % 11;",
+									"set('isbn', b + (c === 10 ? 'X' : c));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "ISBN with hyphens and spaces",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"const i = isbn13(); set('isbn', i); set('isbnSpaced', i.slice(0,3) + '-' + i.slice(3,4) + ' ' + i.slice(4,9) + '-' + i.slice(9));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+									"pm.test(\"Stored without separators\", () => { pm.expect(pm.response.json().book.isbn).to.equal(pm.collectionVariables.get(\"isbn\")); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbnSpaced}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Empty genre and year",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"set('isbn', isbn13());"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"\",\"year\":null}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Title of 1 character",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"set('isbn', isbn13());"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"a\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Title of 255 characters",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"set('isbn', isbn13());",
+									"set('longTitle', 'a'.repeat(255));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"{{longTitle}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Title of 256 characters",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"set('isbn', isbn13());",
+									"set('longTitle', 'a'.repeat(256));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"Error is on title\", () => { pm.expect(pm.response.json().errors).to.have.property(\"title\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"{{longTitle}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Slovenian characters",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"set('isbn', isbn13());"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+									"pm.test(\"Characters are preserved\", () => { const b = pm.response.json().book; pm.expect(b.title).to.include(\"Čebelica in žabji škrat\"); pm.expect(b.author).to.equal(\"Živa Šček\"); });",
+									"pm.collectionVariables.set(\"slovenianId\", pm.response.json().book.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Čebelica in žabji škrat {{run}}\",\"author\":\"Živa Šček\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Search with Slovenian characters",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Book is listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.include(Number(pm.collectionVariables.get(\"slovenianId\"))); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books?search=%C4%8Debelica"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Urejanje knjig",
+			"item": [
+				{
+					"name": "Create another book",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"set('isbn', isbn13());",
+									"set('run', Date.now());",
+									"set('otherIsbn', pm.collectionVariables.get('isbn'));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+									"pm.collectionVariables.set(\"otherId\", pm.response.json().book.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Store its ISBN",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.collectionVariables.set(\"otherIsbn\", pm.response.json().isbn);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{otherId}}"
+					},
+					"response": []
+				},
+				{
+					"name": "Create book to edit",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"set('isbn', isbn13());",
+									"set('run', Date.now());"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+									"pm.collectionVariables.set(\"editId\", pm.response.json().book.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Change title",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"title changed\", () => { pm.expect(pm.response.json().book.title).to.equal(\"Nov naslov \" + pm.collectionVariables.get(\"run\")); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books/{{editId}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Nov naslov {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Change author",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"author changed\", () => { pm.expect(pm.response.json().book.author).to.equal(\"Nov avtor\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books/{{editId}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Nov naslov {{run}}\",\"author\":\"Nov avtor\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Change ISBN",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"set('isbn', isbn13());"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"isbn changed\", () => { pm.expect(pm.response.json().book.isbn).to.equal(pm.collectionVariables.get(\"isbn\")); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books/{{editId}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Nov naslov {{run}}\",\"author\":\"Nov avtor\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Change genre",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"genre changed\", () => { pm.expect(pm.response.json().book.genre).to.equal(\"Poezija\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books/{{editId}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Nov naslov {{run}}\",\"author\":\"Nov avtor\",\"isbn\":\"{{isbn}}\",\"genre\":\"Poezija\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Change year",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"year changed\", () => { pm.expect(pm.response.json().book.year).to.equal(2000); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books/{{editId}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Nov naslov {{run}}\",\"author\":\"Nov avtor\",\"isbn\":\"{{isbn}}\",\"genre\":\"Poezija\",\"year\":2000}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "ISBN of another book is rejected",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+									"pm.test(\"Code is isbn_exists\", () => { pm.expect(pm.response.json().code).to.equal(\"isbn_exists\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books/{{editId}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{otherIsbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Empty title is rejected",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"Error is on title\", () => { pm.expect(pm.response.json().errors).to.have.property(\"title\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books/{{editId}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Empty author is rejected",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"Error is on author\", () => { pm.expect(pm.response.json().errors).to.have.property(\"author\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books/{{editId}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Empty ISBN is rejected",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"Error is on isbn\", () => { pm.expect(pm.response.json().errors).to.have.property(\"isbn\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books/{{editId}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "New values show in search",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Book is listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.include(Number(pm.collectionVariables.get(\"editId\"))); });",
+									"pm.test(\"New title and year\", () => { const b = pm.response.json()[0]; pm.expect(b.title).to.include(\"Nov naslov\"); pm.expect(b.year).to.equal(2000); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books?search={{isbn}}"
+					},
+					"response": []
+				},
+				{
+					"name": "Cancel: open for editing",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.collectionVariables.set(\"snapshot\", pm.response.text());"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{editId}}"
+					},
+					"response": []
+				},
+				{
+					"name": "Cancel: nothing was sent, data unchanged",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Unchanged\", () => { pm.expect(pm.response.text()).to.equal(pm.collectionVariables.get(\"snapshot\")); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{editId}}"
+					},
+					"response": []
+				},
+				{
+					"name": "Borrow the book",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{editId}}/borrow"
+					},
+					"response": []
+				},
+				{
+					"name": "Loan history before edit",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.collectionVariables.set(\"history\", pm.response.text());"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{editId}}/loans"
+					},
+					"response": []
+				},
+				{
+					"name": "Edit a borrowed book",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"availableCopies changed\", () => { pm.expect(pm.response.json().book.availableCopies).to.equal(0); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books/{{editId}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Izposojena {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Loan history is unchanged",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Same history\", () => { pm.expect(pm.response.text()).to.equal(pm.collectionVariables.get(\"history\")); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{editId}}/loans"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Brisanje knjig",
+			"item": [
+				{
+					"name": "Create book to delete",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"set('isbn', isbn13());",
+									"set('run', Date.now());"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+									"pm.collectionVariables.set(\"delId\", pm.response.json().book.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Cancelled deletion",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+									"pm.test(\"Code is confirmation_required\", () => { pm.expect(pm.response.json().code).to.equal(\"confirmation_required\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{delId}}?confirm=false"
+					},
+					"response": []
+				},
+				{
+					"name": "Book still exists",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{delId}}"
+					},
+					"response": []
+				},
+				{
+					"name": "Confirmed deletion",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{delId}}?confirm=true"
+					},
+					"response": []
+				},
+				{
+					"name": "Deleted book is not found",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 404\", () => pm.response.to.have.status(404));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{delId}}"
+					},
+					"response": []
+				},
+				{
+					"name": "Not in search",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.not.include(Number(pm.collectionVariables.get(\"delId\"))); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books?search={{isbn}}"
+					},
+					"response": []
+				},
+				{
+					"name": "Not in genre filter",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.not.include(Number(pm.collectionVariables.get(\"delId\"))); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books?genre=Roman"
+					},
+					"response": []
+				},
+				{
+					"name": "Not in author filter",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.not.include(Number(pm.collectionVariables.get(\"delId\"))); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books?author=Bartol"
+					},
+					"response": []
+				},
+				{
+					"name": "Not in year filter",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.not.include(Number(pm.collectionVariables.get(\"delId\"))); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books?year=1938"
+					},
+					"response": []
+				},
+				{
+					"name": "Not in inventory",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.not.include(Number(pm.collectionVariables.get(\"delId\"))); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/inventory"
+					},
+					"response": []
+				},
+				{
+					"name": "Not in available books",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.not.include(Number(pm.collectionVariables.get(\"delId\"))); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/available"
+					},
+					"response": []
+				},
+				{
+					"name": "Create book to borrow",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"set('isbn', isbn13());",
+									"set('run', Date.now());"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+									"pm.collectionVariables.set(\"delId\", pm.response.json().book.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Borrow it",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{delId}}/borrow"
+					},
+					"response": []
+				},
+				{
+					"name": "Borrowed book is not deleted",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+									"pm.test(\"Code is book_borrowed\", () => { pm.expect(pm.response.json().code).to.equal(\"book_borrowed\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{delId}}?confirm=true"
+					},
+					"response": []
+				},
+				{
+					"name": "Return it",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{delId}}/return"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete book with loan history",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{delId}}?confirm=true"
+					},
+					"response": []
+				},
+				{
+					"name": "History is kept",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"One loan\", () => { pm.expect(pm.response.json()).to.have.lengthOf(1); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{delId}}/loans"
+					},
+					"response": []
+				},
+				{
+					"name": "Create book to reserve",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"set('isbn', isbn13());",
+									"set('run', Date.now());"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+									"pm.collectionVariables.set(\"delId\", pm.response.json().book.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Reserve it",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{delId}}/reservations"
+					},
+					"response": []
+				},
+				{
+					"name": "Reserved book is not deleted",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+									"pm.test(\"Code is book_reserved\", () => { pm.expect(pm.response.json().code).to.equal(\"book_reserved\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{delId}}?confirm=true"
+					},
+					"response": []
+				},
+				{
+					"name": "Create book for waiting list",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const isbn13 = () => {",
+									"  let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+									"  const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);",
+									"  return b + ((10 - s % 10) % 10);",
+									"};",
+									"const set = (k, v) => pm.collectionVariables.set(k, v);",
+									"set('isbn', isbn13());",
+									"set('run', Date.now());"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+									"pm.collectionVariables.set(\"delId\", pm.response.json().book.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/books",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\":\"Alamut {{run}}\",\"author\":\"Vladimir Bartol\",\"isbn\":\"{{isbn}}\",\"genre\":\"Roman\",\"year\":1938}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Librarian borrows it",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{delId}}/borrow"
+					},
+					"response": []
+				},
+				{
+					"name": "Log in as member",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/auth/login",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"email\":\"{{member}}\",\"password\":\"Test123!\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Member joins waiting list",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{delId}}/reservations"
+					},
+					"response": []
+				},
+				{
+					"name": "Log in as librarian",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{baseUrl}}/api/auth/login",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Librarian returns it",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{delId}}/return"
+					},
+					"response": []
+				},
+				{
+					"name": "Book with waiting list is not deleted",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+									"pm.test(\"Code is book_reserved\", () => { pm.expect(pm.response.json().code).to.equal(\"book_reserved\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": "{{baseUrl}}/api/books/{{delId}}?confirm=true"
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": ""
+		},
+		{
+			"key": "email",
+			"value": ""
+		},
+		{
+			"key": "password",
+			"value": ""
+		},
+		{
+			"key": "librarianEmail",
+			"value": ""
+		},
+		{
+			"key": "librarianPassword",
+			"value": ""
+		}
+	]
 }

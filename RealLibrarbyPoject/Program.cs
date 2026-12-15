@@ -1,6 +1,7 @@
-using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using RealLibrarbyPoject.Data;
+using RealLibrarbyPoject.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,6 +17,9 @@ builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 })
 .AddEntityFrameworkStores<LibraryContext>()
 .AddDefaultTokenProviders();
+
+builder.Services.AddScoped<ILibraryStore, EfLibraryStore>();
+builder.Services.AddScoped<BookService>();
 
 // For an API: return 401/403 instead of redirecting to a login page
 builder.Services.ConfigureApplicationCookie(options =>
@@ -39,6 +43,8 @@ if (app.Configuration.GetValue<bool>("RunMigrationsOnStartup"))
     using var scope = app.Services.CreateScope();
     scope.ServiceProvider.GetRequiredService<LibraryContext>().Database.Migrate();
 }
+
+await LibrarianSeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"title":"Alamut {{run}}","author":"Vladimir Bartol","isbn":"","genre":"Roman","year":1938}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 400", () => pm.response.to.have.status(400));
+      pm.test("Error is on isbn", () => { pm.expect(pm.response.json().errors).to.have.property("isbn"); });
+    language: text/javascript
+order: 5000

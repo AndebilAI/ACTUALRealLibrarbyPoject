@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books?search={{isbn}}"
+method: GET
+queryParams:
+  search: "{{isbn}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Book is listed", () => { pm.expect(pm.response.json().map(b => b.id)).to.include(Number(pm.collectionVariables.get("editId"))); });
+      pm.test("New title and year", () => { const b = pm.response.json()[0]; pm.expect(b.title).to.include("Nov naslov"); pm.expect(b.year).to.equal(2000); });
+    language: text/javascript
+order: 13000

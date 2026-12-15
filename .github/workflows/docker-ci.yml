@@ -113,6 +113,8 @@ jobs:
           -e ASPNETCORE_HTTP_PORTS=${{ env.API_PORT }}
           -e "ConnectionStrings__DefaultConnection=Host=localhost;Port=5432;Database=librarby_ci;Username=ci;Password=ci_password"
           -e RunMigrationsOnStartup=true
+          -e Librarian__Email=librarian@example.com
+          -e Librarian__Password=CiLibrarian123!
           ${{ env.IMAGE_NAME }}:ci
 
       - name: Wait for API
@@ -143,6 +145,8 @@ jobs:
         run: >
           newman run "${{ env.POSTMAN_COLLECTION }}"
           --env-var "baseUrl=http://localhost:${{ env.API_PORT }}"
+          --env-var "librarianEmail=librarian@example.com"
+          --env-var "librarianPassword=CiLibrarian123!"
           --reporters cli,junit,htmlextra
           --reporter-junit-export NewmanResults/newman-results.xml
           --reporter-htmlextra-export NewmanResults/newman-report.html

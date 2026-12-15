@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"title":"Drug naslov","author":"Vladimir Bartol","isbn":"{{isbn}}","genre":"Roman","year":1938,"increaseCopies":false}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Code is nothing_saved", () => { pm.expect(pm.response.json().code).to.equal("nothing_saved"); });
+    language: text/javascript
+order: 8000

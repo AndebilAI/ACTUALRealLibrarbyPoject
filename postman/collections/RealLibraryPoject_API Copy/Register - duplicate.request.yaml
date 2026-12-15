@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/register"
+method: POST
+body:
+  type: json
+  content: '{"email":"{{email}}","password":"{{password}}"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 400", () => pm.response.to.have.status(400));
+      pm.test("Error says already taken", () => {
+          const json = pm.response.json();
+          pm.expect(json.errors).to.be.an("array").that.is.not.empty;
+          pm.expect(json.errors.join(" ")).to.include("already taken");
+      });
+    language: text/javascript
+order: 6000
