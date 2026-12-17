@@ -13,6 +13,7 @@ public class LibraryContext : IdentityDbContext<IdentityUser>
     public DbSet<Book> Books => Set<Book>();
     public DbSet<Loan> Loans => Set<Loan>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
+    public DbSet<Member> Members => Set<Member>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -34,5 +35,14 @@ public class LibraryContext : IdentityDbContext<IdentityUser>
             .HasForeignKey(l => l.BookId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<Reservation>().HasOne<Book>().WithMany()
             .HasForeignKey(r => r.BookId).OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Member>(member =>
+        {
+            member.Property(m => m.UserId).HasMaxLength(450);
+            member.Property(m => m.FirstName).HasMaxLength(Member.MaxNameLength);
+            member.Property(m => m.LastName).HasMaxLength(Member.MaxNameLength);
+            member.Property(m => m.Phone).HasMaxLength(Member.MaxPhoneLength);
+            member.HasIndex(m => m.UserId).IsUnique();
+        });
     }
 }

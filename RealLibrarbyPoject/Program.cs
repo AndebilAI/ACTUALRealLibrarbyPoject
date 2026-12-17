@@ -21,6 +21,9 @@ builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 builder.Services.AddScoped<ILibraryStore, EfLibraryStore>();
 builder.Services.AddScoped<BookService>();
 
+builder.Services.AddScoped<IMemberStore, EfMemberStore>();
+builder.Services.AddScoped<MemberService>();
+
 // For an API: return 401/403 instead of redirecting to a login page
 builder.Services.ConfigureApplicationCookie(options =>
 {
