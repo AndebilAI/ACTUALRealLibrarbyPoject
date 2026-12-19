@@ -24,6 +24,16 @@ builder.Services.AddScoped<BookService>();
 builder.Services.AddScoped<IMemberStore, EfMemberStore>();
 builder.Services.AddScoped<MemberService>();
 
+builder.Services.AddScoped<IPasswordResetStore, EfPasswordResetStore>();
+builder.Services.AddScoped<PasswordResetService>();
+builder.Services.AddSingleton<OutboxEmailSender>();
+builder.Services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<OutboxEmailSender>());
+
+// How long a reset link stays valid (default 1 hour). Tests in CI set a short value to prove expiry.
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+    options.TokenLifespan = TimeSpan.FromSeconds(
+        builder.Configuration.GetValue("PasswordReset:TokenLifespanSeconds", 3600)));
+
 // For an API: return 401/403 instead of redirecting to a login page
 builder.Services.ConfigureApplicationCookie(options =>
 {
