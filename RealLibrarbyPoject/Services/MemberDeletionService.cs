@@ -19,6 +19,10 @@ public class MemberDeletionService
             return new AccountResult(ResultStatus.Conflict, "cannot_delete_librarian",
                 "Librarian accounts cannot be deleted here.");
 
+        if (info.OverdueLoans > 0)
+            return new AccountResult(ResultStatus.Conflict, "has_overdue_items",
+                $"The member has {info.OverdueLoans} overdue item(s) that must be returned first, so they cannot be deleted.");
+
         if (info.OpenLoans > 0)
             return new AccountResult(ResultStatus.Conflict, "has_borrowed_books",
                 $"The member still has {info.OpenLoans} borrowed book(s) and cannot be deleted until they are returned.");

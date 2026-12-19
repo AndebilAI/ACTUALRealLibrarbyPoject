@@ -26,7 +26,11 @@ public class EfMemberDeletionStore : IMemberDeletionStore
         var openLoans = await _db.Loans.CountAsync(l => l.UserId == member.UserId && l.ReturnedAt == null);
         var activeReservations = await _db.Reservations.CountAsync(r => r.UserId == member.UserId && r.IsActive);
 
-        return new MemberDeletionInfo(member.Id, isLibrarian, openLoans, activeReservations);
+        var now = DateTime.UtcNow;
+        var overdueLoans = await _db.Loans.CountAsync(l =>
+            l.UserId == member.UserId && l.ReturnedAt == null && l.DueAt != null && l.DueAt < now);
+
+        return new MemberDeletionInfo(member.Id, isLibrarian, openLoans, activeReservations, overdueLoans);
     }
 
     public async Task DeleteAsync(int memberId)

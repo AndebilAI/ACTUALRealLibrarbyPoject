@@ -5,7 +5,8 @@ public record MemberDeletionInfo(
     int MemberId,
     bool IsLibrarian,
     int OpenLoans,
-    int ActiveReservations);
+    int ActiveReservations,
+    int OverdueLoans = 0);
 
 /// <summary>Data access for deleting a member. Unit tests replace it with an in-memory version.</summary>
 public interface IMemberDeletionStore
