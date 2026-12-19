@@ -115,6 +115,8 @@ jobs:
           -e RunMigrationsOnStartup=true
           -e Librarian__Email=librarian@example.com
           -e Librarian__Password=CiLibrarian123!
+          -e Dev__ExposeOutbox=true
+          -e PasswordReset__TokenLifespanSeconds=10
           ${{ env.IMAGE_NAME }}:ci
 
       - name: Wait for API
