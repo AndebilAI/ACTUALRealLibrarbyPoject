@@ -41,10 +41,18 @@ builder.Services.AddScoped<MemberEditService>();
 builder.Services.AddScoped<IAccountStore, EfAccountStore>();
 builder.Services.AddScoped<MyAccountService>();
 
+builder.Services.AddScoped<IRoleAdminStore, EfRoleAdminStore>();
+builder.Services.AddScoped<RoleAdminService>();
+
 // How long a reset link stays valid (default 1 hour). Tests in CI set a short value to prove expiry.
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
     options.TokenLifespan = TimeSpan.FromSeconds(
         builder.Configuration.GetValue("PasswordReset:TokenLifespanSeconds", 3600)));
+
+// Check the sign-in cookie against the database on every request (default: every 30 minutes),
+// so a changed role applies on the person's next request.
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.Zero);
 
 // For an API: return 401/403 instead of redirecting to a login page
 builder.Services.ConfigureApplicationCookie(options =>
@@ -70,7 +78,7 @@ if (app.Configuration.GetValue<bool>("RunMigrationsOnStartup"))
 }
 
 await LibrarianSeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
-
+await RoleSeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {

@@ -4,7 +4,20 @@ namespace RealLibrarbyPoject.Data;
 
 public static class Roles
 {
+    public const string Administrator = "Administrator";
     public const string Librarian = "Librarian";
+    public const string Member = "Member";
+
+    public static readonly string[] All = { Administrator, Librarian, Member };
+
+    /// <summary>The most powerful role of a user: Administrator, then Librarian, otherwise Member.</summary>
+    public static string Highest(IEnumerable<string> roles)
+    {
+        var list = roles.ToList();
+        return list.Contains(Administrator) ? Administrator
+            : list.Contains(Librarian) ? Librarian
+            : Member;
+    }
 }
 
 public static class LibrarianSeeder
