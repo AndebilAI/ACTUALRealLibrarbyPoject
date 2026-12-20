@@ -10625,6 +10625,797 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Urejanje članov",
+      "item": [
+        {
+          "name": "Login - librarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup - add member A",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const tag = \"ed\" + Date.now();",
+                  "pm.collectionVariables.set(\"editTag\", tag);",
+                  "pm.collectionVariables.set(\"editTagUpper\", tag.toUpperCase());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const member = pm.response.json().member;",
+                  "pm.collectionVariables.set(\"editMemberId\", member.id);",
+                  "pm.collectionVariables.set(\"editMembershipNumber\", member.membershipNumber);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"firstName\":\"Edit\",\"lastName\":\"Me\",\"email\":\"edit.{{editTag}}@example.com\",\"phone\":\"041 111 222\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "members"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup - add member B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"firstName\":\"Other\",\"lastName\":\"Member\",\"email\":\"other.{{editTag}}@example.com\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "members"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Edit - first name and last name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const tag = pm.collectionVariables.get(\"editTag\");",
+                  "pm.test(\"Code is member_updated\", () => pm.expect(json.code).to.eql(\"member_updated\"));",
+                  "pm.test(\"Name and last name are changed\", () => {",
+                  "    pm.expect(json.member.firstName).to.eql(\"Žana\");",
+                  "    pm.expect(json.member.lastName).to.eql(\"Novak\");",
+                  "});",
+                  "pm.test(\"Email and phone are unchanged\", () => {",
+                  "    pm.expect(json.member.email.toLowerCase()).to.eql(\"edit.\" + tag + \"@example.com\");",
+                  "    pm.expect(json.member.phone).to.eql(\"041 111 222\");",
+                  "});",
+                  "pm.test(\"Membership number is unchanged\", () =>",
+                  "    pm.expect(json.member.membershipNumber).to.eql(pm.collectionVariables.get(\"editMembershipNumber\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"firstName\":\"Žana\",\"lastName\":\"Novak\",\"email\":\"edit.{{editTag}}@example.com\",\"phone\":\"041 111 222\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/members/{{editMemberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "members",
+                "{{editMemberId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Edit - email and phone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const tag = pm.collectionVariables.get(\"editTag\");",
+                  "pm.test(\"Email and phone are changed\", () => {",
+                  "    pm.expect(json.member.email.toLowerCase()).to.eql(\"edit.new.\" + tag + \"@example.com\");",
+                  "    pm.expect(json.member.phone).to.eql(\"051 333 444\");",
+                  "});",
+                  "pm.test(\"Name is unchanged\", () => {",
+                  "    pm.expect(json.member.firstName).to.eql(\"Žana\");",
+                  "    pm.expect(json.member.lastName).to.eql(\"Novak\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"firstName\":\"Žana\",\"lastName\":\"Novak\",\"email\":\"edit.new.{{editTag}}@example.com\",\"phone\":\"051 333 444\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/members/{{editMemberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "members",
+                "{{editMemberId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Edit - all data at once",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const tag = pm.collectionVariables.get(\"editTag\");",
+                  "pm.test(\"Everything is changed\", () => {",
+                  "    pm.expect(json.member.firstName).to.eql(\"Marija\");",
+                  "    pm.expect(json.member.lastName).to.eql(\"Horvat\");",
+                  "    pm.expect(json.member.email.toLowerCase()).to.eql(\"edit.all.\" + tag + \"@example.com\");",
+                  "    pm.expect(json.member.phone).to.eql(\"031 555 666\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"firstName\":\"Marija\",\"lastName\":\"Horvat\",\"email\":\"edit.all.{{editTag}}@example.com\",\"phone\":\"031 555 666\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/members/{{editMemberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "members",
+                "{{editMemberId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Edit - invalid email is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Code is validation_failed\", () => pm.expect(json.code).to.eql(\"validation_failed\"));",
+                  "pm.test(\"Error is on email\", () => pm.expect(json.errors.email).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"firstName\":\"Marija\",\"lastName\":\"Horvat\",\"email\":\"not-an-email\",\"phone\":\"031 555 666\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/members/{{editMemberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "members",
+                "{{editMemberId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Edit - email of another member is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Code is email_exists\", () => pm.expect(json.code).to.eql(\"email_exists\"));",
+                  "pm.test(\"Error is on email\", () => pm.expect(json.errors.email).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"firstName\":\"Marija\",\"lastName\":\"Horvat\",\"email\":\"other.{{editTag}}@example.com\",\"phone\":\"031 555 666\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/members/{{editMemberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "members",
+                "{{editMemberId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Edit - email of another member in other letter case is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Code is email_exists\", () => pm.expect(pm.response.json().code).to.eql(\"email_exists\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"firstName\":\"Marija\",\"lastName\":\"Horvat\",\"email\":\"OTHER.{{editTagUpper}}@EXAMPLE.COM\",\"phone\":\"031 555 666\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/members/{{editMemberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "members",
+                "{{editMemberId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Edit - empty first name is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error is on firstName\", () => pm.expect(pm.response.json().errors.firstName).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"firstName\":\"\",\"lastName\":\"Horvat\",\"email\":\"edit.all.{{editTag}}@example.com\",\"phone\":\"031 555 666\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/members/{{editMemberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "members",
+                "{{editMemberId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Edit - empty last name is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error is on lastName\", () => pm.expect(pm.response.json().errors.lastName).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"firstName\":\"Marija\",\"lastName\":\"\",\"email\":\"edit.all.{{editTag}}@example.com\",\"phone\":\"031 555 666\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/members/{{editMemberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "members",
+                "{{editMemberId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Edit - empty email is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error is on email\", () => pm.expect(pm.response.json().errors.email).to.eql(\"Email is required.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"firstName\":\"Marija\",\"lastName\":\"Horvat\",\"email\":\"\",\"phone\":\"031 555 666\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/members/{{editMemberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "members",
+                "{{editMemberId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Member list shows the saved data, refused edits changed nothing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"The member is found by the new email\", () => pm.expect(json.count).to.eql(1));",
+                  "const m = json.members[0];",
+                  "pm.test(\"It has the data from request 6, not from the refused edits\", () => {",
+                  "    pm.expect(String(m.id)).to.eql(String(pm.collectionVariables.get(\"editMemberId\")));",
+                  "    pm.expect(m.firstName).to.eql(\"Marija\");",
+                  "    pm.expect(m.lastName).to.eql(\"Horvat\");",
+                  "    pm.expect(m.phone).to.eql(\"031 555 666\");",
+                  "    pm.expect(m.membershipNumber).to.eql(pm.collectionVariables.get(\"editMembershipNumber\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/members?search=edit.all.{{editTag}}@example.com",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "members"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "edit.all.{{editTag}}@example.com"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Member list no longer finds the old email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nobody has the old email any more\", () => pm.expect(pm.response.json().count).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/members?search=edit.{{editTag}}@example.com",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "members"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "edit.{{editTag}}@example.com"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "New email works as the login email (forgot password)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"edit.all.{{editTag}}@example.com\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/forgot-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "forgot-password"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reset email arrived at the new address",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 (the account is found under the new email)\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dev/last-email?to=edit.all.{{editTag}}@example.com",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dev",
+                "last-email"
+              ],
+              "query": [
+                {
+                  "key": "to",
+                  "value": "edit.all.{{editTag}}@example.com"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Edit - unknown member",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Code is member_not_found\", () => pm.expect(pm.response.json().code).to.eql(\"member_not_found\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"firstName\":\"Marija\",\"lastName\":\"Horvat\",\"email\":\"edit.all.{{editTag}}@example.com\",\"phone\":\"031 555 666\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/members/99999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "members",
+                "99999"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Edit - not logged in is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"firstName\":\"Marija\",\"lastName\":\"Horvat\",\"email\":\"edit.all.{{editTag}}@example.com\",\"phone\":\"031 555 666\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/members/{{editMemberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "members",
+                "{{editMemberId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [
@@ -10730,6 +11521,22 @@
     },
     {
       "key": "waiterToken",
+      "value": ""
+    },
+    {
+      "key": "editTag",
+      "value": ""
+    },
+    {
+      "key": "editTagUpper",
+      "value": ""
+    },
+    {
+      "key": "editMemberId",
+      "value": ""
+    },
+    {
+      "key": "editMembershipNumber",
       "value": ""
     }
   ]
