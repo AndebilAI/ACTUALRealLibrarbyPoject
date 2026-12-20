@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using RealLibrarbyPoject.Models;
+using RealLibrarbyPoject.Data;
 
 namespace RealLibrarbyPoject.Controllers;
 
@@ -27,6 +28,7 @@ public class AuthController : ControllerBase
         if (!result.Succeeded)
             return BadRequest(new { errors = result.Errors.Select(e => e.Description) });
 
+        await _userManager.AddToRoleAsync(user, Roles.Member);
         return StatusCode(StatusCodes.Status201Created, new { id = user.Id, email = user.Email });
     }
 
@@ -57,6 +59,7 @@ public class AuthController : ControllerBase
         var user = await _userManager.GetUserAsync(User);
         if (user == null) return Unauthorized();
 
-        return Ok(new { id = user.Id, email = user.Email });
+        var roles = await _userManager.GetRolesAsync(user);
+        return Ok(new { id = user.Id, email = user.Email, roles });
     }
 }

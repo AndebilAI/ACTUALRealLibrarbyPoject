@@ -117,6 +117,8 @@ jobs:
           -e Librarian__Password=CiLibrarian123!
           -e Dev__ExposeOutbox=true
           -e PasswordReset__TokenLifespanSeconds=10
+          -e Admin__Email=admin@example.com
+          -e Admin__Password=CiAdmin123!
           ${{ env.IMAGE_NAME }}:ci
 
       - name: Wait for API
@@ -149,6 +151,8 @@ jobs:
           --env-var "baseUrl=http://localhost:${{ env.API_PORT }}"
           --env-var "librarianEmail=librarian@example.com"
           --env-var "librarianPassword=CiLibrarian123!"
+          --env-var "adminEmail=admin@example.com"
+          --env-var "adminPassword=CiAdmin123!"
           --reporters cli,junit,htmlextra
           --reporter-junit-export NewmanResults/newman-results.xml
           --reporter-htmlextra-export NewmanResults/newman-report.html
