@@ -8,6 +8,8 @@ public class BookService
     public const int MaxAuthorLength = 255;
     public const int MaxGenreLength = 100;
 
+    public const int LoanPeriodDays = 14;
+
     private readonly ILibraryStore _store;
 
     public BookService(ILibraryStore store) => _store = store;
@@ -139,7 +141,16 @@ public class BookService
             return Conflict("reserved_for_others", "The available copies are reserved for people ahead of you.");
 
         if (position >= 0) queue[position].IsActive = false;
-        _store.Add(new Loan { BookId = bookId, UserId = userId, BorrowedAt = DateTime.UtcNow });
+
+        var borrowedAt = DateTime.UtcNow;
+        _store.Add(new Loan
+        {
+            BookId = bookId,
+            UserId = userId,
+            BorrowedAt = borrowedAt,
+            DueAt = borrowedAt.AddDays(LoanPeriodDays)
+        });
+
         await _store.SaveAsync();
         return new(ResultStatus.Ok, Book: await ToResponseAsync(book));
     }

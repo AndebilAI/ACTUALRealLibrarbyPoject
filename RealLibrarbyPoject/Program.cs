@@ -29,6 +29,9 @@ builder.Services.AddScoped<PasswordResetService>();
 builder.Services.AddSingleton<OutboxEmailSender>();
 builder.Services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<OutboxEmailSender>());
 
+builder.Services.AddScoped<IMemberDeletionStore, EfMemberDeletionStore>();
+builder.Services.AddScoped<MemberDeletionService>();
+
 // How long a reset link stays valid (default 1 hour). Tests in CI set a short value to prove expiry.
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
     options.TokenLifespan = TimeSpan.FromSeconds(
