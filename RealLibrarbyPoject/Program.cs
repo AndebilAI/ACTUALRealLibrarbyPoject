@@ -38,6 +38,9 @@ builder.Services.AddScoped<MemberSearchService>();
 builder.Services.AddScoped<IMemberEditStore, EfMemberEditStore>();
 builder.Services.AddScoped<MemberEditService>();
 
+builder.Services.AddScoped<IAccountStore, EfAccountStore>();
+builder.Services.AddScoped<MyAccountService>();
+
 // How long a reset link stays valid (default 1 hour). Tests in CI set a short value to prove expiry.
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
     options.TokenLifespan = TimeSpan.FromSeconds(
