@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books?pageSize=100&search=%C5%BDiva%20%C5%A0%C4%8Dek"
+method: GET
+queryParams:
+  pageSize: "100"
+  search: "%C5%BDiva%20%C5%A0%C4%8Dek"
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Our book is in the results", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('sB'))); });
+      pm.test("Every result contains the search text", () => { const fold = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase(); const needle = fold('Živa Šček'); const j = pm.response.json(); pm.expect(j.items.every(b => fold(b.title).includes(needle) || fold(b.author).includes(needle))).to.equal(true); });
+    language: text/javascript
+order: 23000

@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members"
+method: POST
+body:
+  type: json
+  content: '{"firstName":"Ana","lastName":"","email":"a2@example.com"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 400", () => pm.response.to.have.status(400));
+      pm.test("Error is on lastName", () => pm.expect(pm.response.json().errors).to.have.property("lastName"));
+    language: text/javascript
+order: 6000

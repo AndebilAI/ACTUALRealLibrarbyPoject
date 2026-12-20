@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/isbn?isbn=978-0-306-40615-7!"
+method: GET
+queryParams:
+  isbn: 978-0-306-40615-7!
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 400", () => pm.response.to.have.status(400));
+      pm.test("Code is isbn_invalid", () => { pm.expect(pm.response.json().code).to.equal('isbn_invalid'); });
+    language: text/javascript
+order: 14000

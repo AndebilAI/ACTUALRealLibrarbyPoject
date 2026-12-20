@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/inventory?search={{manyTag}}&page=1"
+method: GET
+queryParams:
+  search: "{{manyTag}}"
+  page: "1"
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("20 books on the page", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(20); });
+      pm.test("Shows the same books as at the start", () => { pm.expect(j.items.map(b => b.id)).to.eql(JSON.parse(pm.collectionVariables.get('pageIds1'))); });
+      pm.test("There is no previous page", () => { pm.expect(j.page).to.equal(1); pm.expect(j.firstPage).to.equal(1); pm.expect(j.hasPrevious).to.equal(false); });
+    language: text/javascript
+order: 13000

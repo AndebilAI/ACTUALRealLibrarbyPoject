@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/inventory?search={{manyTag}}&page=4"
+method: GET
+queryParams:
+  search: "{{manyTag}}"
+  page: "4"
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 400", () => pm.response.to.have.status(400));
+      pm.test("Error says which page is last", () => { const j = pm.response.json(); pm.expect(j.code).to.equal('page_out_of_range'); pm.expect(j.message).to.include('last page is 3'); });
+    language: text/javascript
+order: 16000

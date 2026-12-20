@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/inventory?page=abc"
+method: GET
+queryParams:
+  page: abc
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 400", () => pm.response.to.have.status(400));
+    language: text/javascript
+order: 19000

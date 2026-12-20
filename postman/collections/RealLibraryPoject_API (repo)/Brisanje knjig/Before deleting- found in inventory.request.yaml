@@ -1,0 +1,15 @@
+$kind: http-request
+name: "Before deleting: found in inventory"
+url: "{{baseUrl}}/api/books/inventory?search=Alamut%20{{run}}"
+method: GET
+queryParams:
+  search: Alamut%20{{run}}
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Book is listed", () => { pm.expect(pm.response.json().items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('delId'))); });
+    language: text/javascript
+order: 5000

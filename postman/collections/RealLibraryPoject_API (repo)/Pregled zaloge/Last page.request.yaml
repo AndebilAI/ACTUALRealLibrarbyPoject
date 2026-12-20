@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/inventory?search={{manyTag}}&page=3"
+method: GET
+queryParams:
+  search: "{{manyTag}}"
+  page: "3"
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("10 books on the page", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(10); });
+      pm.test("It is the last page", () => { pm.expect(j.page).to.equal(3); pm.expect(j.lastPage).to.equal(3); pm.expect(j.hasNext).to.equal(false); pm.expect(j.hasPrevious).to.equal(true); });
+      pm.test("Last book is the 50th", () => { pm.expect(j.items[9].title).to.equal(pm.collectionVariables.get('manyTag') + ' knjiga 050'); });
+    language: text/javascript
+order: 11000

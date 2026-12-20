@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books?pageSize=100&search={{sTag}}"
+method: GET
+queryParams:
+  pageSize: "100"
+  search: "{{sTag}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("All four test books end with the tag", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.include.members(['sA','sB','sC','sD'].map(k => Number(pm.collectionVariables.get(k)))); });
+    language: text/javascript
+order: 16000

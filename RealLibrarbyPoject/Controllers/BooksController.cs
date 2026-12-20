@@ -19,15 +19,20 @@ public class BooksController : ControllerBase
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery] BookQuery query) => Ok(await _books.ListAsync(query));
+    public async Task<IActionResult> List([FromQuery] BookQuery query) => ToActionResult(await _books.PageAsync(query));
 
     [HttpGet("available")]
     public async Task<IActionResult> Available([FromQuery] BookQuery query) =>
-        Ok(await _books.ListAsync(query, onlyAvailable: true));
+        ToActionResult(await _books.PageAsync(query, onlyAvailable: true));
 
     [Authorize(Roles = Roles.Librarian)]
     [HttpGet("inventory")]
-    public async Task<IActionResult> Inventory() => Ok(await _books.ListAsync());
+    public async Task<IActionResult> Inventory([FromQuery] BookQuery query) =>
+        ToActionResult(await _books.PageAsync(query));
+
+    [HttpGet("isbn")]
+    public async Task<IActionResult> ByIsbn([FromQuery] string? isbn) =>
+        ToActionResult(await _books.FindByIsbnAsync(isbn));
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Get(int id) =>
@@ -70,6 +75,8 @@ public class BooksController : ControllerBase
 
     private IActionResult ToActionResult(ServiceResult result)
     {
+        if (result.Page != null) return Ok(result.Page);
+
         var body = new { code = result.Code, message = result.Message, book = result.Book, errors = result.Errors };
         return result.Status switch
         {

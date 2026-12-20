@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members/{{memberId}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Same member as when it was added", () => {
+          const m = pm.response.json();
+          pm.expect(m.membershipNumber).to.equal(pm.collectionVariables.get("memberNumber"));
+          pm.expect(m.firstName).to.equal("Žan");
+      });
+    language: text/javascript
+order: 3000

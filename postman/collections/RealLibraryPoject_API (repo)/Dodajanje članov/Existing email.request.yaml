@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members"
+method: POST
+body:
+  type: json
+  content: '{"firstName":"Žan","lastName":"Čebelar","email":"{{memberEmail}}"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 409", () => pm.response.to.have.status(409));
+      pm.test("Code is email_exists", () => pm.expect(pm.response.json().code).to.equal("email_exists"));
+    language: text/javascript
+order: 13000

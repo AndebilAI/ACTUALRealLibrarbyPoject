@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/register"
+method: POST
+body:
+  type: json
+  content: '{"email":"{{plainEmail}}","password":"Test123!"}'
+scripts:
+  - type: beforeRequest
+    code: pm.collectionVariables.set("plainEmail", "plain" + Date.now() + "@example.com");
+    language: text/javascript
+  - type: afterResponse
+    code: pm.test("Status is 201", () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 18000

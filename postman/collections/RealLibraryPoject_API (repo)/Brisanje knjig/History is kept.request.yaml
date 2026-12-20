@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/{{delId}}/loans"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("One loan", () => { pm.expect(pm.response.json()).to.have.lengthOf(1); });
+    language: text/javascript
+order: 20000

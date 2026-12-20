@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members"
+method: POST
+body:
+  type: json
+  content: '{"firstName":"Ana","lastName":"Novak","email":"y{{$timestamp}}@example.com"}'
+scripts:
+  - type: afterResponse
+    code: pm.test("Status is 403", () => pm.response.to.have.status(403));
+    language: text/javascript
+order: 20000

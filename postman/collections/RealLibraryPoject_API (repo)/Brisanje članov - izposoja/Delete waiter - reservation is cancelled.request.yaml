@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members/{{waiterMemberId}}?confirm=true"
+method: DELETE
+queryParams:
+  confirm: "true"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const json = pm.response.json();
+      pm.test("Code is member_deleted", () => pm.expect(json.code).to.eql("member_deleted"));
+      pm.test("Reservation was cancelled", () => pm.expect(json.message).to.include("1 active reservation(s) were cancelled"));
+    language: text/javascript
+order: 21000

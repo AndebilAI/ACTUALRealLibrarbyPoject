@@ -247,6 +247,2259 @@
       ]
     },
     {
+      "name": "Pregled zaloge",
+      "item": [
+        {
+          "name": "Empty catalogue shows a message",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "set('manyTag', 'Zaloga' + Date.now());",
+                  "set('fewTag', 'Malo' + Date.now());",
+                  "set('ngTag', 'Brezzanra' + Date.now());",
+                  "set('manyIndex', ''); set('fewIndex', ''); set('cleanupIds', '[]');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Page has the expected shape\", () => { pm.expect(j).to.include.keys('items', 'page', 'pageSize', 'totalItems', 'totalPages', 'hasNext', 'hasPrevious', 'message'); });",
+                  "if (j.totalItems === 0) {",
+                  "  pm.test('Empty catalogue: message says there are no books', () => pm.expect(j.message).to.equal('There are no books in the catalogue.'));",
+                  "  pm.test('Empty catalogue: no items and no next page', () => { pm.expect(j.items).to.have.lengthOf(0); pm.expect(j.hasNext).to.equal(false); });",
+                  "} else {",
+                  "  pm.test('Catalogue already has books, so the empty message is covered by the unit test', () => pm.expect(j.totalItems).to.be.above(0));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory"
+          },
+          "response": []
+        },
+        {
+          "name": "Search without matches shows a message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"No items\", () => { pm.expect(j.items).to.have.lengthOf(0); pm.expect(j.totalItems).to.equal(0); });",
+                  "pm.test(\"Message says nothing matches\", () => { pm.expect(j.message).to.equal('No books match your search.'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory?search=nikoli-ne-obstaja-{{manyTag}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Create book for small catalogue (repeats 5 times)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const check10 = b => { const c = (11 - [...b].reduce((a, d, i) => a + Number(d) * (10 - i), 0) % 11) % 11; return c === 10 ? 'X' : String(c); };",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "const isbn10 = (b = body9()) => b + check10(b);",
+                  "const n = Number(get('fewIndex') || 0) + 1;",
+                  "set('fewIndex', n);",
+                  "set('loopTitle', get('fewTag') + ' knjiga ' + String(n).padStart(3, '0'));",
+                  "set('newIsbn', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Book created\", () => { pm.expect(pm.response.json().book.id).to.be.a('number'); });",
+                  "set('cleanupIds', JSON.stringify([...JSON.parse(get('cleanupIds') || '[]'), pm.response.json().book.id]));",
+                  "const n = Number(get('fewIndex'));",
+                  "if (n < 5) { postman.setNextRequest('Create book for small catalogue (repeats 5 times)'); } else { set('fewIndex', ''); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{loopTitle}}\",\"author\":\"Avtor Testni\",\"isbn\":\"{{newIsbn}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Fewer books than one page",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"5 books on the page\", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(5); });",
+                  "pm.test(\"Only one page\", () => { pm.expect(j.totalItems).to.equal(5); pm.expect(j.totalPages).to.equal(1); pm.expect(j.lastPage).to.equal(1); });",
+                  "pm.test(\"No previous or next page\", () => { pm.expect(j.hasPrevious).to.equal(false); pm.expect(j.hasNext).to.equal(false); });",
+                  "pm.test(\"No message\", () => { pm.expect(j.message).to.equal(null); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory?search={{fewTag}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Every book shows title, author and genre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"5 books on the page\", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(5); });",
+                  "pm.test(\"Title, author and genre are shown\", () => { j.items.forEach(b => { pm.expect(b.title).to.be.a('string').that.is.not.empty; pm.expect(b.author).to.be.a('string').that.is.not.empty; pm.expect(b.genre).to.equal('Roman'); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory?search={{fewTag}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Add a book without genre",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const check10 = b => { const c = (11 - [...b].reduce((a, d, i) => a + Number(d) * (10 - i), 0) % 11) % 11; return c === 10 ? 'X' : String(c); };",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "const isbn10 = (b = body9()) => b + check10(b);",
+                  "set('newIsbn', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Book created\", () => { pm.expect(pm.response.json().book.id).to.be.a('number'); });",
+                  "set('cleanupIds', JSON.stringify([...JSON.parse(get('cleanupIds') || '[]'), pm.response.json().book.id]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{ngTag}} brez žanra\",\"author\":\"Avtor Testni\",\"isbn\":\"{{newIsbn}}\",\"genre\":\"\",\"year\":null}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Book without genre is shown without error",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"1 books on the page\", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(1); });",
+                  "pm.test(\"Genre is empty, title and author are shown\", () => { const b = j.items[0]; pm.expect(b.genre).to.equal(null); pm.expect(b.title).to.include('brez žanra'); pm.expect(b.author).to.not.be.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory?search={{ngTag}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Create book for large catalogue (repeats 50 times)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const check10 = b => { const c = (11 - [...b].reduce((a, d, i) => a + Number(d) * (10 - i), 0) % 11) % 11; return c === 10 ? 'X' : String(c); };",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "const isbn10 = (b = body9()) => b + check10(b);",
+                  "const n = Number(get('manyIndex') || 0) + 1;",
+                  "set('manyIndex', n);",
+                  "set('loopTitle', get('manyTag') + ' knjiga ' + String(n).padStart(3, '0'));",
+                  "set('newIsbn', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Book created\", () => { pm.expect(pm.response.json().book.id).to.be.a('number'); });",
+                  "set('cleanupIds', JSON.stringify([...JSON.parse(get('cleanupIds') || '[]'), pm.response.json().book.id]));",
+                  "const n = Number(get('manyIndex'));",
+                  "if (n < 50) { postman.setNextRequest('Create book for large catalogue (repeats 50 times)'); } else { set('manyIndex', ''); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{loopTitle}}\",\"author\":\"Avtor Testni\",\"isbn\":\"{{newIsbn}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "More books than one page: first page",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"20 books on the page\", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(20); });",
+                  "pm.test(\"Split into 3 pages of 20\", () => { pm.expect(j.totalItems).to.equal(50); pm.expect(j.totalPages).to.equal(3); pm.expect(j.page).to.equal(1); pm.expect(j.pageSize).to.equal(20); });",
+                  "pm.test(\"There is a next page but no previous page\", () => { pm.expect(j.hasNext).to.equal(true); pm.expect(j.hasPrevious).to.equal(false); });",
+                  "pm.test(\"Books are in title order\", () => { pm.expect(j.items[0].title).to.equal(pm.collectionVariables.get('manyTag') + ' knjiga 001'); });",
+                  "pm.test(\"Responds in under 1000 ms\", () => { pm.expect(pm.response.responseTime).to.be.below(1000); });",
+                  "set('pageIds1', JSON.stringify(j.items.map(b => b.id)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory?search={{manyTag}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Next page",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"20 books on the page\", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(20); });",
+                  "pm.test(\"It is page 2 and has both neighbours\", () => { pm.expect(j.page).to.equal(2); pm.expect(j.hasPrevious).to.equal(true); pm.expect(j.hasNext).to.equal(true); });",
+                  "pm.test(\"Continues where page 1 ended\", () => { pm.expect(j.items[0].title).to.equal(pm.collectionVariables.get('manyTag') + ' knjiga 021'); });",
+                  "pm.test(\"No book repeats from page 1\", () => { const first = JSON.parse(pm.collectionVariables.get('pageIds1')); pm.expect(j.items.map(b => b.id).some(id => first.includes(id))).to.equal(false); });",
+                  "set('pageIds2', JSON.stringify(j.items.map(b => b.id)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory?search={{manyTag}}&page=2"
+          },
+          "response": []
+        },
+        {
+          "name": "Last page",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"10 books on the page\", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(10); });",
+                  "pm.test(\"It is the last page\", () => { pm.expect(j.page).to.equal(3); pm.expect(j.lastPage).to.equal(3); pm.expect(j.hasNext).to.equal(false); pm.expect(j.hasPrevious).to.equal(true); });",
+                  "pm.test(\"Last book is the 50th\", () => { pm.expect(j.items[9].title).to.equal(pm.collectionVariables.get('manyTag') + ' knjiga 050'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory?search={{manyTag}}&page=3"
+          },
+          "response": []
+        },
+        {
+          "name": "Previous page",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"20 books on the page\", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(20); });",
+                  "pm.test(\"Shows the same books as before\", () => { pm.expect(j.items.map(b => b.id)).to.eql(JSON.parse(pm.collectionVariables.get('pageIds2'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory?search={{manyTag}}&page=2"
+          },
+          "response": []
+        },
+        {
+          "name": "First page again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"20 books on the page\", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(20); });",
+                  "pm.test(\"Shows the same books as at the start\", () => { pm.expect(j.items.map(b => b.id)).to.eql(JSON.parse(pm.collectionVariables.get('pageIds1'))); });",
+                  "pm.test(\"There is no previous page\", () => { pm.expect(j.page).to.equal(1); pm.expect(j.firstPage).to.equal(1); pm.expect(j.hasPrevious).to.equal(false); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory?search={{manyTag}}&page=1"
+          },
+          "response": []
+        },
+        {
+          "name": "Bigger page size",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"50 books on the page\", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(50); });",
+                  "pm.test(\"One page\", () => { pm.expect(j.totalPages).to.equal(1); pm.expect(j.hasNext).to.equal(false); });",
+                  "pm.test(\"Responds in under 1000 ms\", () => { pm.expect(pm.response.responseTime).to.be.below(1000); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory?search={{manyTag}}&pageSize=50"
+          },
+          "response": []
+        },
+        {
+          "name": "Available books are also paged",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"20 books on the page\", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(20); });",
+                  "pm.test(\"Counts all 50 available books\", () => { pm.expect(j.totalItems).to.equal(50); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/available?search={{manyTag}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Page after the last one is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error says which page is last\", () => { const j = pm.response.json(); pm.expect(j.code).to.equal('page_out_of_range'); pm.expect(j.message).to.include('last page is 3'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory?search={{manyTag}}&page=4"
+          },
+          "response": []
+        },
+        {
+          "name": "Page 0 is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error code\", () => { pm.expect(pm.response.json().code).to.equal('invalid_paging'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory?page=0"
+          },
+          "response": []
+        },
+        {
+          "name": "Page size 101 is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error code\", () => { pm.expect(pm.response.json().code).to.equal('invalid_paging'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory?pageSize=101"
+          },
+          "response": []
+        },
+        {
+          "name": "Page that is not a number is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory?page=abc"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Iskanje knjig",
+      "item": [
+        {
+          "name": "Search data: Visoška kronika (Ivan Tavčar)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const check10 = b => { const c = (11 - [...b].reduce((a, d, i) => a + Number(d) * (10 - i), 0) % 11) % 11; return c === 10 ? 'X' : String(c); };",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "const isbn10 = (b = body9()) => b + check10(b);",
+                  "set('newIsbn', isbn13());",
+                  "set('sTag', get('sTag') || ('S' + Date.now()));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Book created\", () => { pm.expect(pm.response.json().book.id).to.be.a('number'); });",
+                  "set('cleanupIds', JSON.stringify([...JSON.parse(get('cleanupIds') || '[]'), pm.response.json().book.id]));",
+                  "set('sA', pm.response.json().book.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Visoška kronika {{sTag}}\",\"author\":\"Ivan Tavčar\",\"isbn\":\"{{newIsbn}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search data: Čebelica in žabji škrat (Živa Šček)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const check10 = b => { const c = (11 - [...b].reduce((a, d, i) => a + Number(d) * (10 - i), 0) % 11) % 11; return c === 10 ? 'X' : String(c); };",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "const isbn10 = (b = body9()) => b + check10(b);",
+                  "set('newIsbn', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Book created\", () => { pm.expect(pm.response.json().book.id).to.be.a('number'); });",
+                  "set('cleanupIds', JSON.stringify([...JSON.parse(get('cleanupIds') || '[]'), pm.response.json().book.id]));",
+                  "set('sB', pm.response.json().book.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Čebelica in žabji škrat {{sTag}}\",\"author\":\"Živa Šček\",\"isbn\":\"{{newIsbn}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search data: Pod svobodnim soncem (Fran Saleški Finžgar)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const check10 = b => { const c = (11 - [...b].reduce((a, d, i) => a + Number(d) * (10 - i), 0) % 11) % 11; return c === 10 ? 'X' : String(c); };",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "const isbn10 = (b = body9()) => b + check10(b);",
+                  "set('newIsbn', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Book created\", () => { pm.expect(pm.response.json().book.id).to.be.a('number'); });",
+                  "set('cleanupIds', JSON.stringify([...JSON.parse(get('cleanupIds') || '[]'), pm.response.json().book.id]));",
+                  "set('sC', pm.response.json().book.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Pod svobodnim soncem {{sTag}}\",\"author\":\"Fran Saleški Finžgar\",\"isbn\":\"{{newIsbn}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search data: Slovenija 100% (Janez Novak)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const check10 = b => { const c = (11 - [...b].reduce((a, d, i) => a + Number(d) * (10 - i), 0) % 11) % 11; return c === 10 ? 'X' : String(c); };",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "const isbn10 = (b = body9()) => b + check10(b);",
+                  "set('newIsbn', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Book created\", () => { pm.expect(pm.response.json().book.id).to.be.a('number'); });",
+                  "set('cleanupIds', JSON.stringify([...JSON.parse(get('cleanupIds') || '[]'), pm.response.json().book.id]));",
+                  "set('sD', pm.response.json().book.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Slovenija 100% {{sTag}}\",\"author\":\"Janez Novak\",\"isbn\":\"{{newIsbn}}\",\"genre\":null,\"year\":null}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search by title",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Exactly our book is found\", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.eql([Number(pm.collectionVariables.get('sA'))]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=Viso%C5%A1ka%20kronika%20{{sTag}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Search by author",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Our book is in the results\", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('sA'))); });",
+                  "pm.test(\"Every result contains the search text\", () => { const fold = s => (s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g, 'd').toLowerCase(); const needle = fold('Ivan Tavčar'); const j = pm.response.json(); pm.expect(j.items.every(b => fold(b.title).includes(needle) || fold(b.author).includes(needle))).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=Ivan%20Tav%C4%8Dar"
+          },
+          "response": []
+        },
+        {
+          "name": "Lowercase search",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Exactly our book is found\", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.eql([Number(pm.collectionVariables.get('sA'))]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=viso%C5%A1ka%20kronika%20{{sTag}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Uppercase search",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Exactly our book is found\", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.eql([Number(pm.collectionVariables.get('sA'))]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=VISO%C5%A0KA%20KRONIKA%20{{sTag}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Mixed case search",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Exactly our book is found\", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.eql([Number(pm.collectionVariables.get('sA'))]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=ViSo%C5%A0kA%20kRoNiKa%20{{sTag}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Mixed case search in author",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Our book is in the results\", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('sA'))); });",
+                  "pm.test(\"Every result contains the search text\", () => { const fold = s => (s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g, 'd').toLowerCase(); const needle = fold('Ivan Tavčar'); const j = pm.response.json(); pm.expect(j.items.every(b => fold(b.title).includes(needle) || fold(b.author).includes(needle))).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=iVaN%20tAv%C4%8CaR"
+          },
+          "response": []
+        },
+        {
+          "name": "Partial search: Tavč finds Ivan Tavčar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Our book is in the results\", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('sA'))); });",
+                  "pm.test(\"Every result contains the search text\", () => { const fold = s => (s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g, 'd').toLowerCase(); const needle = fold('Tavč'); const j = pm.response.json(); pm.expect(j.items.every(b => fold(b.title).includes(needle) || fold(b.author).includes(needle))).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=Tav%C4%8D"
+          },
+          "response": []
+        },
+        {
+          "name": "Partial search in title",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Our book is in the results\", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('sA'))); });",
+                  "pm.test(\"Every result contains the search text\", () => { const fold = s => (s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g, 'd').toLowerCase(); const needle = fold('Visoška kron'); const j = pm.response.json(); pm.expect(j.items.every(b => fold(b.title).includes(needle) || fold(b.author).includes(needle))).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=Viso%C5%A1ka%20kron"
+          },
+          "response": []
+        },
+        {
+          "name": "Search text at the start of a word",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Our book is in the results\", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('sC'))); });",
+                  "pm.test(\"Every result contains the search text\", () => { const fold = s => (s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g, 'd').toLowerCase(); const needle = fold('svob'); const j = pm.response.json(); pm.expect(j.items.every(b => fold(b.title).includes(needle) || fold(b.author).includes(needle))).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=svob"
+          },
+          "response": []
+        },
+        {
+          "name": "Search text in the middle of a word",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Our book is in the results\", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('sC'))); });",
+                  "pm.test(\"Every result contains the search text\", () => { const fold = s => (s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g, 'd').toLowerCase(); const needle = fold('bodn'); const j = pm.response.json(); pm.expect(j.items.every(b => fold(b.title).includes(needle) || fold(b.author).includes(needle))).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=bodn"
+          },
+          "response": []
+        },
+        {
+          "name": "Search text at the end of a word",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Our book is in the results\", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('sC'))); });",
+                  "pm.test(\"Every result contains the search text\", () => { const fold = s => (s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g, 'd').toLowerCase(); const needle = fold('nim'); const j = pm.response.json(); pm.expect(j.items.every(b => fold(b.title).includes(needle) || fold(b.author).includes(needle))).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=nim"
+          },
+          "response": []
+        },
+        {
+          "name": "Search text at the end of the title",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"All four test books end with the tag\", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.include.members(['sA','sB','sC','sD'].map(k => Number(pm.collectionVariables.get(k)))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search={{sTag}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Search without matches shows a clear message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"No items\", () => { pm.expect(j.items).to.have.lengthOf(0); pm.expect(j.totalItems).to.equal(0); });",
+                  "pm.test(\"Message says nothing matches\", () => { pm.expect(j.message).to.equal('No books match your search.'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=nikoli-ne-obstaja-{{sTag}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Count of all books (no search)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "set('allBooks', pm.response.json().totalItems);",
+                  "pm.test(\"There are books\", () => { pm.expect(pm.response.json().totalItems).to.be.above(3); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=1"
+          },
+          "response": []
+        },
+        {
+          "name": "Empty search shows all books",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Same count as without a search\", () => { pm.expect(pm.response.json().totalItems).to.equal(Number(pm.collectionVariables.get('allBooks'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=1&search="
+          },
+          "response": []
+        },
+        {
+          "name": "Search of only spaces shows all books",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Same count as without a search\", () => { pm.expect(pm.response.json().totalItems).to.equal(Number(pm.collectionVariables.get('allBooks'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=1&search=%20%20%20"
+          },
+          "response": []
+        },
+        {
+          "name": "Slovenian characters (č, š, ž) in the search",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Exactly our book is found\", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.eql([Number(pm.collectionVariables.get('sB'))]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=%C4%8Debelica%20in%20%C5%BEabji%20%C5%A1krat%20{{sTag}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Same search without Slovenian characters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Exactly our book is found\", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.eql([Number(pm.collectionVariables.get('sB'))]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=cebelica%20in%20zabji%20skrat%20{{sTag}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Author with Slovenian characters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Our book is in the results\", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('sB'))); });",
+                  "pm.test(\"Every result contains the search text\", () => { const fold = s => (s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g, 'd').toLowerCase(); const needle = fold('Živa Šček'); const j = pm.response.json(); pm.expect(j.items.every(b => fold(b.title).includes(needle) || fold(b.author).includes(needle))).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=%C5%BDiva%20%C5%A0%C4%8Dek"
+          },
+          "response": []
+        },
+        {
+          "name": "Author without Slovenian characters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Our book is in the results\", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('sB'))); });",
+                  "pm.test(\"Every result contains the search text\", () => { const fold = s => (s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g, 'd').toLowerCase(); const needle = fold('ziva scek'); const j = pm.response.json(); pm.expect(j.items.every(b => fold(b.title).includes(needle) || fold(b.author).includes(needle))).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=ziva%20scek"
+          },
+          "response": []
+        },
+        {
+          "name": "Special character: percent sign",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Our book is in the results\", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('sD'))); });",
+                  "pm.test(\"Matched literally, not as 'everything'\", () => { const j = pm.response.json(); pm.expect(j.items.every(b => (b.title + b.author).includes('%'))).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=%25"
+          },
+          "response": []
+        },
+        {
+          "name": "Special character: underscore",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Matched literally\", () => { const j = pm.response.json(); pm.expect(j.items.every(b => (b.title + b.author).includes('_'))).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=_"
+          },
+          "response": []
+        },
+        {
+          "name": "Special characters: SQL-like text",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nothing found, no error\", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search='%3B%20DROP%20TABLE%20Books%3B%20--"
+          },
+          "response": []
+        },
+        {
+          "name": "Special characters: script tag",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nothing found, no error\", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=%3Cscript%3Ealert(1)%3C%2Fscript%3E"
+          },
+          "response": []
+        },
+        {
+          "name": "Special characters: regular expression and backslash",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nothing found, no error\", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=%5Ba-z%5D%2B.*%5C"
+          },
+          "response": []
+        },
+        {
+          "name": "Special characters: emoji",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nothing found, no error\", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search=%F0%9F%98%80"
+          },
+          "response": []
+        },
+        {
+          "name": "Very long search text",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "set('longSearch', 'a'.repeat(2000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nothing found, no error\", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(0); pm.expect(j.message).to.equal('No books match your search.'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?pageSize=100&search={{longSearch}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Iskanje po ISBN",
+      "item": [
+        {
+          "name": "Add book with ISBN-13",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const check10 = b => { const c = (11 - [...b].reduce((a, d, i) => a + Number(d) * (10 - i), 0) % 11) % 11; return c === 10 ? 'X' : String(c); };",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "const isbn10 = (b = body9()) => b + check10(b);",
+                  "const b = body9();",
+                  "set('i13', isbn13(b)); set('i10', isbn10(b));",
+                  "const bad13 = isbn13(b).slice(0, 12) + String((Number(isbn13(b)[12]) + 1) % 10);",
+                  "set('i13bad', bad13);",
+                  "const c10 = check10(b); set('i10bad', b + (c10 === 'X' ? '0' : String((Number(c10) + 1) % 10)));",
+                  "const m = body9(); set('iMissing', isbn13(m));",
+                  "const f = isbn13(b); set('i13hyphens', [f.slice(0,3), f.slice(3,4), f.slice(4,7), f.slice(7,12), f.slice(12)].join('-'));",
+                  "set('i13spaces', [f.slice(0,3), f.slice(3,4), f.slice(4,7), f.slice(7,12), f.slice(12)].join('%20'));",
+                  "set('i10hyphens', [b.slice(0,1), b.slice(1,4), b.slice(4,9), check10(b)].join('-'));",
+                  "set('i13dashes', [f.slice(0,3), f.slice(3,4), f.slice(4,7), f.slice(7,12), f.slice(12)].join('%E2%80%93'));",
+                  "let x; do { x = body9(); } while (check10(x) !== 'X');",
+                  "set('iX10', isbn10(x)); set('iX10lower', isbn10(x).toLowerCase()); set('iX13', isbn13(x));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Book created\", () => { pm.expect(pm.response.json().book.id).to.be.a('number'); });",
+                  "set('cleanupIds', JSON.stringify([...JSON.parse(get('cleanupIds') || '[]'), pm.response.json().book.id]));",
+                  "set('iId', pm.response.json().book.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"ISBN knjiga {{i13}}\",\"author\":\"Avtor Testni\",\"isbn\":\"{{i13}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add book saved with an ISBN-10 ending in X",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Book created\", () => { pm.expect(pm.response.json().book.id).to.be.a('number'); });",
+                  "set('cleanupIds', JSON.stringify([...JSON.parse(get('cleanupIds') || '[]'), pm.response.json().book.id]));",
+                  "set('iXId', pm.response.json().book.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"ISBN X knjiga {{iX10}}\",\"author\":\"Avtor Testni\",\"isbn\":\"{{iX10}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Valid ISBN-13 returns exactly one book",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Finds the right book\", () => { pm.expect(pm.response.json().book.id).to.equal(Number(pm.collectionVariables.get('iId'))); });",
+                  "pm.test(\"A single book, not a list\", () => { const j = pm.response.json(); pm.expect(j.book).to.be.an('object'); pm.expect(Array.isArray(j.book)).to.equal(false); pm.expect(j.book.isbn).to.equal(pm.collectionVariables.get('i13')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn={{i13}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Valid ISBN-10 returns the same book",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Finds the right book\", () => { pm.expect(pm.response.json().book.id).to.equal(Number(pm.collectionVariables.get('iId'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn={{i10}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Book saved as ISBN-10 is found by its ISBN-13",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Finds the right book\", () => { pm.expect(pm.response.json().book.id).to.equal(Number(pm.collectionVariables.get('iXId'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn={{iX13}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Book saved as ISBN-10 is found by its ISBN-10",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Finds the right book\", () => { pm.expect(pm.response.json().book.id).to.equal(Number(pm.collectionVariables.get('iXId'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn={{iX10}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Unknown ISBN says no book was found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Code is isbn_not_found\", () => { pm.expect(pm.response.json().code).to.equal('isbn_not_found'); });",
+                  "pm.test(\"Message names the ISBN\", () => { pm.expect(pm.response.json().message).to.include(pm.collectionVariables.get('iMissing')).and.to.include('was found'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn={{iMissing}}"
+          },
+          "response": []
+        },
+        {
+          "name": "ISBN-13 with a wrong check digit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Code is isbn_check_digit\", () => { pm.expect(pm.response.json().code).to.equal('isbn_check_digit'); });",
+                  "pm.test(\"Message mentions the check digit\", () => { pm.expect(pm.response.json().message).to.include('check digit'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn={{i13bad}}"
+          },
+          "response": []
+        },
+        {
+          "name": "ISBN-10 with a wrong check digit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Code is isbn_check_digit\", () => { pm.expect(pm.response.json().code).to.equal('isbn_check_digit'); });",
+                  "pm.test(\"Message mentions the check digit\", () => { pm.expect(pm.response.json().message).to.include('check digit'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn={{i10bad}}"
+          },
+          "response": []
+        },
+        {
+          "name": "ISBN that is too short",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Code is isbn_invalid\", () => { pm.expect(pm.response.json().code).to.equal('isbn_invalid'); });",
+                  "pm.test(\"Message explains the format\", () => { pm.expect(pm.response.json().message).to.include('10 or 13 digits'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn=12345"
+          },
+          "response": []
+        },
+        {
+          "name": "ISBN that is too long",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Code is isbn_invalid\", () => { pm.expect(pm.response.json().code).to.equal('isbn_invalid'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn=97803064061570"
+          },
+          "response": []
+        },
+        {
+          "name": "ISBN with letters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Code is isbn_invalid\", () => { pm.expect(pm.response.json().code).to.equal('isbn_invalid'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn=abcdefghij"
+          },
+          "response": []
+        },
+        {
+          "name": "ISBN-13 with an X",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Code is isbn_invalid\", () => { pm.expect(pm.response.json().code).to.equal('isbn_invalid'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn=978030640615X"
+          },
+          "response": []
+        },
+        {
+          "name": "ISBN with a stray symbol",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Code is isbn_invalid\", () => { pm.expect(pm.response.json().code).to.equal('isbn_invalid'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn=978-0-306-40615-7!"
+          },
+          "response": []
+        },
+        {
+          "name": "ISBN-13 with hyphens",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Finds the right book\", () => { pm.expect(pm.response.json().book.id).to.equal(Number(pm.collectionVariables.get('iId'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn={{i13hyphens}}"
+          },
+          "response": []
+        },
+        {
+          "name": "ISBN-13 with spaces",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Finds the right book\", () => { pm.expect(pm.response.json().book.id).to.equal(Number(pm.collectionVariables.get('iId'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn={{i13spaces}}"
+          },
+          "response": []
+        },
+        {
+          "name": "ISBN-10 with hyphens",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Finds the right book\", () => { pm.expect(pm.response.json().book.id).to.equal(Number(pm.collectionVariables.get('iId'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn={{i10hyphens}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Empty ISBN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Code is isbn_required\", () => { pm.expect(pm.response.json().code).to.equal('isbn_required'); });",
+                  "pm.test(\"Message says it is required\", () => { pm.expect(pm.response.json().message).to.equal('ISBN is required.'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn="
+          },
+          "response": []
+        },
+        {
+          "name": "ISBN parameter missing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Code is isbn_required\", () => { pm.expect(pm.response.json().code).to.equal('isbn_required'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn"
+          },
+          "response": []
+        },
+        {
+          "name": "ISBN of only spaces",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Code is isbn_required\", () => { pm.expect(pm.response.json().code).to.equal('isbn_required'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn=%20%20%20"
+          },
+          "response": []
+        },
+        {
+          "name": "Typed input: new line at the end (Enter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Finds the right book\", () => { pm.expect(pm.response.json().book.id).to.equal(Number(pm.collectionVariables.get('iId'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn={{i13}}%0A"
+          },
+          "response": []
+        },
+        {
+          "name": "Typed input: Windows new line at the end",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Finds the right book\", () => { pm.expect(pm.response.json().book.id).to.equal(Number(pm.collectionVariables.get('iId'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn={{i13}}%0D%0A"
+          },
+          "response": []
+        },
+        {
+          "name": "Typed input: spaces around the ISBN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Finds the right book\", () => { pm.expect(pm.response.json().book.id).to.equal(Number(pm.collectionVariables.get('iId'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn=%20%20{{i13}}%20"
+          },
+          "response": []
+        },
+        {
+          "name": "Typed input: tab character",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Finds the right book\", () => { pm.expect(pm.response.json().book.id).to.equal(Number(pm.collectionVariables.get('iId'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn=%09{{i13}}%09"
+          },
+          "response": []
+        },
+        {
+          "name": "Typed input: lowercase x in an ISBN-10",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Finds the right book\", () => { pm.expect(pm.response.json().book.id).to.equal(Number(pm.collectionVariables.get('iXId'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn={{iX10lower}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Pasted input: typographic dashes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Finds the right book\", () => { pm.expect(pm.response.json().book.id).to.equal(Number(pm.collectionVariables.get('iId'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn={{i13dashes}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Remove test books (repeats)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const ids = JSON.parse(get('cleanupIds') || '[]'); set('cleanupId', ids.pop()); set('cleanupIds', JSON.stringify(ids));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));",
+                  "if (JSON.parse(pm.collectionVariables.get('cleanupIds') || '[]').length > 0) { postman.setNextRequest('Remove test books (repeats)'); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{cleanupId}}?confirm=true"
+          },
+          "response": []
+        },
+        {
+          "name": "Removed books are gone from the catalogue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Nothing left\", () => { pm.expect(j.totalItems).to.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory?search={{manyTag}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Removed books are gone from search",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Nothing left\", () => { pm.expect(j.totalItems).to.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?search={{sTag}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Removed book is not found by ISBN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Code is isbn_not_found\", () => { pm.expect(pm.response.json().code).to.equal('isbn_not_found'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/isbn?isbn={{i13}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Dodajanje knjig",
       "item": [
         {
@@ -318,7 +2571,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Book is listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.include(Number(pm.collectionVariables.get(\"bookId\"))); });"
+                  "pm.test(\"Book is listed\", () => { pm.expect(pm.response.json().items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('bookId'))); });"
                 ]
               }
             }
@@ -326,17 +2579,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/books/inventory",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "books",
-                "inventory"
-              ]
-            }
+            "url": "{{baseUrl}}/api/books/inventory?search=Alamut%20{{run}}"
           },
           "response": []
         },
@@ -1117,7 +3360,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Book is listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.include(Number(pm.collectionVariables.get(\"slovenianId\"))); });"
+                  "pm.test(\"Book is listed\", () => { pm.expect(pm.response.json().items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('slovenianId'))); });"
                 ]
               }
             }
@@ -1125,22 +3368,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/books?search=%C4%8Debelica",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "books"
-              ],
-              "query": [
-                {
-                  "key": "search",
-                  "value": "%C4%8Debelica"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/api/books?search=%C4%8Debelica%20in%20%C5%BEabji%20%C5%A1krat%20{{run}}"
           },
           "response": []
         }
@@ -1730,8 +3958,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Book is listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.include(Number(pm.collectionVariables.get(\"editId\"))); });",
-                  "pm.test(\"New title and year\", () => { const b = pm.response.json()[0]; pm.expect(b.title).to.include(\"Nov naslov\"); pm.expect(b.year).to.equal(2000); });"
+                  "pm.test(\"Book is listed\", () => { pm.expect(pm.response.json().items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('editId'))); });",
+                  "pm.test(\"New title and year\", () => { const b = pm.response.json().items[0]; pm.expect(b.title).to.include('Nov naslov'); pm.expect(b.year).to.equal(2000); });"
                 ]
               }
             }
@@ -1739,22 +3967,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/books?search={{isbn}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "books"
-              ],
-              "query": [
-                {
-                  "key": "search",
-                  "value": "{{isbn}}"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/api/books?search=Nov%20naslov%20{{run}}"
           },
           "response": []
         },
@@ -2093,6 +4306,75 @@
           "response": []
         },
         {
+          "name": "Before deleting: found by search and all filters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Book is listed\", () => { pm.expect(pm.response.json().items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('delId'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?genre=Roman&author=Bartol&year=1938&search=Alamut%20{{run}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Before deleting: found in inventory",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Book is listed\", () => { pm.expect(pm.response.json().items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('delId'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory?search=Alamut%20{{run}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Before deleting: found in available books",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Book is listed\", () => { pm.expect(pm.response.json().items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('delId'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/available?search=Alamut%20{{run}}"
+          },
+          "response": []
+        },
+        {
           "name": "Confirmed deletion",
           "event": [
             {
@@ -2167,7 +4449,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.not.include(Number(pm.collectionVariables.get(\"delId\"))); });"
+                  "pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().items.map(b => b.id)).to.not.include(Number(pm.collectionVariables.get('delId'))); });"
                 ]
               }
             }
@@ -2175,22 +4457,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/books?search={{isbn}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "books"
-              ],
-              "query": [
-                {
-                  "key": "search",
-                  "value": "{{isbn}}"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/api/books?search=Alamut%20{{run}}"
           },
           "response": []
         },
@@ -2203,7 +4470,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.not.include(Number(pm.collectionVariables.get(\"delId\"))); });"
+                  "pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().items.map(b => b.id)).to.not.include(Number(pm.collectionVariables.get('delId'))); });"
                 ]
               }
             }
@@ -2211,22 +4478,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/books?genre=Roman",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "books"
-              ],
-              "query": [
-                {
-                  "key": "genre",
-                  "value": "Roman"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/api/books?genre=Roman&search=Alamut%20{{run}}"
           },
           "response": []
         },
@@ -2239,7 +4491,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.not.include(Number(pm.collectionVariables.get(\"delId\"))); });"
+                  "pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().items.map(b => b.id)).to.not.include(Number(pm.collectionVariables.get('delId'))); });"
                 ]
               }
             }
@@ -2247,22 +4499,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/books?author=Bartol",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "books"
-              ],
-              "query": [
-                {
-                  "key": "author",
-                  "value": "Bartol"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/api/books?author=Bartol&search=Alamut%20{{run}}"
           },
           "response": []
         },
@@ -2275,7 +4512,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.not.include(Number(pm.collectionVariables.get(\"delId\"))); });"
+                  "pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().items.map(b => b.id)).to.not.include(Number(pm.collectionVariables.get('delId'))); });"
                 ]
               }
             }
@@ -2283,22 +4520,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/books?year=1938",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "books"
-              ],
-              "query": [
-                {
-                  "key": "year",
-                  "value": "1938"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/api/books?year=1938&search=Alamut%20{{run}}"
           },
           "response": []
         },
@@ -2311,7 +4533,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.not.include(Number(pm.collectionVariables.get(\"delId\"))); });"
+                  "pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().items.map(b => b.id)).to.not.include(Number(pm.collectionVariables.get('delId'))); });"
                 ]
               }
             }
@@ -2319,17 +4541,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/books/inventory",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "books",
-                "inventory"
-              ]
-            }
+            "url": "{{baseUrl}}/api/books/inventory?search=Alamut%20{{run}}"
           },
           "response": []
         },
@@ -2342,7 +4554,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().map(b => b.id)).to.not.include(Number(pm.collectionVariables.get(\"delId\"))); });"
+                  "pm.test(\"Book is not listed\", () => { pm.expect(pm.response.json().items.map(b => b.id)).to.not.include(Number(pm.collectionVariables.get('delId'))); });"
                 ]
               }
             }
@@ -2350,17 +4562,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/books/available",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "books",
-                "available"
-              ]
-            }
+            "url": "{{baseUrl}}/api/books/available?search=Alamut%20{{run}}"
           },
           "response": []
         },

@@ -1,0 +1,15 @@
+$kind: http-request
+name: "Typed input: Windows new line at the end"
+url: "{{baseUrl}}/api/books/isbn?isbn={{i13}}%0D%0A"
+method: GET
+queryParams:
+  isbn: "{{i13}}%0D%0A"
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Finds the right book", () => { pm.expect(pm.response.json().book.id).to.equal(Number(pm.collectionVariables.get('iId'))); });
+    language: text/javascript
+order: 22000

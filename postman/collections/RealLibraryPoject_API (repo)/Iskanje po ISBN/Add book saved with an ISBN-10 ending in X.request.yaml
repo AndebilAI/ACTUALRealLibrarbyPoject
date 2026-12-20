@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"title":"ISBN X knjiga {{iX10}}","author":"Avtor Testni","isbn":"{{iX10}}","genre":"Roman","year":2000}'
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 201", () => pm.response.to.have.status(201));
+      pm.test("Book created", () => { pm.expect(pm.response.json().book.id).to.be.a('number'); });
+      set('cleanupIds', JSON.stringify([...JSON.parse(get('cleanupIds') || '[]'), pm.response.json().book.id]));
+      set('iXId', pm.response.json().book.id);
+    language: text/javascript
+order: 2000

@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/isbn?isbn={{iX10}}"
+method: GET
+queryParams:
+  isbn: "{{iX10}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Finds the right book", () => { pm.expect(pm.response.json().book.id).to.equal(Number(pm.collectionVariables.get('iXId'))); });
+    language: text/javascript
+order: 6000

@@ -7,6 +7,7 @@ public class BookService
     public const int MaxTitleLength = 255;
     public const int MaxAuthorLength = 255;
     public const int MaxGenreLength = 100;
+    public const int MaxPageSize = 100;
 
     public const int LoanPeriodDays = 14;
 
@@ -91,17 +92,23 @@ public class BookService
         query ??= new BookQuery();
         var books = (await _store.ActiveBooksAsync()).AsEnumerable();
 
+        // Search looks in title and author, ignoring case and accents. ISBN has its own lookup (FindByIsbnAsync).
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var text = query.Search.Trim();
-            var digits = text.Replace("-", "").Replace(" ", "");
-            books = books.Where(b => Contains(b.Title, text) || Contains(b.Author, text)
-                                     || (digits.Length > 0 && Contains(b.Isbn, digits)));
+            var needle = SearchText.Fold(query.Search.Trim());
+            books = books.Where(b => SearchText.Fold(b.Title).Contains(needle)
+                                     || SearchText.Fold(b.Author).Contains(needle));
         }
         if (!string.IsNullOrWhiteSpace(query.Author))
-            books = books.Where(b => Contains(b.Author, query.Author.Trim()));
+        {
+            var author = SearchText.Fold(query.Author.Trim());
+            books = books.Where(b => SearchText.Fold(b.Author).Contains(author));
+        }
         if (!string.IsNullOrWhiteSpace(query.Genre))
-            books = books.Where(b => string.Equals(b.Genre, query.Genre.Trim(), StringComparison.OrdinalIgnoreCase));
+        {
+            var genre = SearchText.Fold(query.Genre.Trim());
+            books = books.Where(b => SearchText.Fold(b.Genre) == genre);
+        }
         if (query.Year != null)
             books = books.Where(b => b.Year == query.Year);
 
@@ -115,6 +122,69 @@ public class BookService
             .Where(b => !onlyAvailable || b.AvailableCopies > 0)
             .OrderBy(b => b.Title).ThenBy(b => b.Id)
             .ToList();
+    }
+
+    /// <summary>One page of the catalogue, search results or inventory.</summary>
+    public async Task<ServiceResult> PageAsync(BookQuery? query = null, bool onlyAvailable = false)
+    {
+        query ??= new BookQuery();
+
+        var errors = new Dictionary<string, string>();
+        if (query.Page < 1) errors["page"] = "The page number must be 1 or more.";
+        if (query.PageSize < 1 || query.PageSize > MaxPageSize)
+            errors["pageSize"] = $"The page size must be between 1 and {MaxPageSize}.";
+        if (errors.Count > 0)
+            return new(ResultStatus.Invalid, "invalid_paging", "The page or page size is not valid.", Errors: errors);
+
+        var all = await ListAsync(query, onlyAvailable);
+        var totalPages = (all.Count + query.PageSize - 1) / query.PageSize;
+        var lastPage = Math.Max(1, totalPages);
+
+        if (query.Page > lastPage)
+        {
+            var message = $"Page {query.Page} does not exist. The last page is {lastPage}.";
+            return new(ResultStatus.Invalid, "page_out_of_range", message,
+                Errors: new Dictionary<string, string> { ["page"] = message });
+        }
+
+        var items = all.Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToList();
+
+        string? note = null;
+        if (all.Count == 0)
+        {
+            var filtered = !string.IsNullOrWhiteSpace(query.Search) || !string.IsNullOrWhiteSpace(query.Author)
+                           || !string.IsNullOrWhiteSpace(query.Genre) || query.Year != null;
+            note = filtered ? "No books match your search."
+                 : onlyAvailable ? "No books are currently available."
+                 : "There are no books in the catalogue.";
+        }
+
+        return new(ResultStatus.Ok, Page: new PagedBooks(
+            items, query.Page, query.PageSize, all.Count, totalPages, 1, lastPage,
+            HasPrevious: query.Page > 1, HasNext: query.Page < lastPage, Message: note));
+    }
+
+    /// <summary>Finds the one book with this ISBN. ISBN-10 and ISBN-13 of the same edition find the same book.</summary>
+    public async Task<ServiceResult> FindByIsbnAsync(string? input)
+    {
+        var problem = Isbn.Check(input, out var isbn, out var isbn13);
+        if (problem != IsbnProblem.None)
+        {
+            var message = IsbnMessage(problem);
+            var code = problem switch
+            {
+                IsbnProblem.Empty => "isbn_required",
+                IsbnProblem.BadCheckDigit => "isbn_check_digit",
+                _ => "isbn_invalid"
+            };
+            return new(ResultStatus.Invalid, code, message,
+                Errors: new Dictionary<string, string> { ["isbn"] = message });
+        }
+
+        var book = await _store.FindActiveByIsbnKeyAsync(isbn13);
+        return book == null
+            ? new(ResultStatus.NotFound, "isbn_not_found", $"No book with ISBN {isbn} was found.")
+            : new(ResultStatus.Ok, Book: await ToResponseAsync(book));
     }
 
     /// <summary>Loan history, also for deleted books. Null if the book never existed.</summary>
@@ -203,8 +273,8 @@ public class BookService
         Required("title", input.Title, MaxTitleLength);
         Required("author", input.Author, MaxAuthorLength);
 
-        if (!Isbn.TryParse(input.Isbn, out isbn, out isbnKey))
-            errors["isbn"] = isbn.Length == 0 ? "ISBN is required." : "ISBN is not a valid ISBN-10 or ISBN-13.";
+        var problem = Isbn.Check(input.Isbn, out isbn, out isbnKey);
+        if (problem != IsbnProblem.None) errors["isbn"] = IsbnMessage(problem);
 
         if (input.Genre?.Trim().Length > MaxGenreLength)
             errors["genre"] = $"Genre can have at most {MaxGenreLength} characters.";
@@ -242,7 +312,12 @@ public class BookService
     private static BookResponse ToResponse(Book b, int borrowed) =>
         new(b.Id, b.Title, b.Author, b.Isbn, b.Genre, b.Year, b.TotalCopies, b.TotalCopies - borrowed);
 
-    private static bool Contains(string value, string part) => value.Contains(part, StringComparison.OrdinalIgnoreCase);
+    private static string IsbnMessage(IsbnProblem problem) => problem switch
+    {
+        IsbnProblem.Empty => "ISBN is required.",
+        IsbnProblem.BadCheckDigit => "The ISBN has a wrong check digit. Check the number and try again.",
+        _ => "The ISBN is not valid. Enter 10 or 13 digits (an ISBN-10 may end with X); hyphens and spaces are allowed."
+    };
 
     private static ServiceResult Invalid(Dictionary<string, string> errors) =>
         new(ResultStatus.Invalid, "validation_failed", "Some fields are not valid.", Errors: errors);

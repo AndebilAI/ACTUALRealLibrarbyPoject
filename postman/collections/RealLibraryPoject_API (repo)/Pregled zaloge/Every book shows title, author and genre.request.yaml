@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/inventory?search={{fewTag}}"
+method: GET
+queryParams:
+  search: "{{fewTag}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("5 books on the page", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(5); });
+      pm.test("Title, author and genre are shown", () => { j.items.forEach(b => { pm.expect(b.title).to.be.a('string').that.is.not.empty; pm.expect(b.author).to.be.a('string').that.is.not.empty; pm.expect(b.genre).to.equal('Roman'); }); });
+    language: text/javascript
+order: 5000
