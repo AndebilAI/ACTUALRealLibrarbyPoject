@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/isbn"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 400", () => pm.response.to.have.status(400));
+      pm.test("Code is isbn_required", () => { pm.expect(pm.response.json().code).to.equal('isbn_required'); });
+    language: text/javascript
+order: 19000

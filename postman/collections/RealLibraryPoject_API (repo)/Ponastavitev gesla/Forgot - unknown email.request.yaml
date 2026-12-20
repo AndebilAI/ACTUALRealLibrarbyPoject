@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/forgot-password"
+method: POST
+body:
+  type: json
+  content: '{"email":"nobody-has-this@example.com"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Same answer as for an existing email", () => pm.expect(pm.response.json().code).to.eql("reset_link_sent"));
+    language: text/javascript
+order: 3000

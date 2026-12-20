@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members"
+method: POST
+body:
+  type: json
+  content: '{"firstName":"Ana","lastName":"Novak","email":"{{memberEmail2}}"}'
+scripts:
+  - type: beforeRequest
+    code: pm.collectionVariables.set("memberEmail2", "member" + Date.now() + "b@example.com");
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", () => pm.response.to.have.status(201));
+      pm.test("Phone is empty", () => pm.expect(pm.response.json().member.phone).to.be.null);
+      pm.test("Gets a different membership number", () => {
+          const number = pm.response.json().member.membershipNumber;
+          pm.expect(number).to.match(/^M-\d{6}$/);
+          pm.expect(number).to.not.equal(pm.collectionVariables.get("memberNumber"));
+      });
+    language: text/javascript
+order: 4000

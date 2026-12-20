@@ -9,4 +9,5 @@ public record ServiceResult(
     string? Code = null,
     string? Message = null,
     BookResponse? Book = null,
-    IReadOnlyDictionary<string, string>? Errors = null);
+    IReadOnlyDictionary<string, string>? Errors = null,
+    PagedBooks? Page = null);

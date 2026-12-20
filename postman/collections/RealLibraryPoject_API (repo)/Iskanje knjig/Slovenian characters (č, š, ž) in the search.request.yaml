@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books?pageSize=100&search=%C4%8Debelica%20in%20%C5%BEabji%20%C5%A1krat%20{{sTag}}"
+method: GET
+queryParams:
+  pageSize: "100"
+  search: "%C4%8Debelica%20in%20%C5%BEabji%20%C5%A1krat%20{{sTag}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Exactly our book is found", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.eql([Number(pm.collectionVariables.get('sB'))]); });
+    language: text/javascript
+order: 21000

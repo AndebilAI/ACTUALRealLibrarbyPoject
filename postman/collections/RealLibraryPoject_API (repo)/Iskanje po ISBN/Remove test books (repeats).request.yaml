@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/{{cleanupId}}?confirm=true"
+method: DELETE
+queryParams:
+  confirm: "true"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      const ids = JSON.parse(get('cleanupIds') || '[]'); set('cleanupId', ids.pop()); set('cleanupIds', JSON.stringify(ids));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 204", () => pm.response.to.have.status(204));
+      if (JSON.parse(pm.collectionVariables.get('cleanupIds') || '[]').length > 0) { postman.setNextRequest('Remove test books (repeats)'); }
+    language: text/javascript
+order: 27000

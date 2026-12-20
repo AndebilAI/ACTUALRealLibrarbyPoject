@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books?pageSize=100&search={{longSearch}}"
+method: GET
+queryParams:
+  pageSize: "100"
+  search: "{{longSearch}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      set('longSearch', 'a'.repeat(2000));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Nothing found, no error", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(0); pm.expect(j.message).to.equal('No books match your search.'); });
+    language: text/javascript
+order: 31000

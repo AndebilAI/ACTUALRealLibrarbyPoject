@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/isbn?isbn={{i13bad}}"
+method: GET
+queryParams:
+  isbn: "{{i13bad}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 400", () => pm.response.to.have.status(400));
+      pm.test("Code is isbn_check_digit", () => { pm.expect(pm.response.json().code).to.equal('isbn_check_digit'); });
+      pm.test("Message mentions the check digit", () => { pm.expect(pm.response.json().message).to.include('check digit'); });
+    language: text/javascript
+order: 8000

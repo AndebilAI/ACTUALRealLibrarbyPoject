@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/reset-password"
+method: POST
+body:
+  type: json
+  content: '{"email":"{{resetEmail}}","token":"{{resetToken}}","newPassword":"{{resetNewPassword}}"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Code is password_reset", () => pm.expect(pm.response.json().code).to.eql("password_reset"));
+    language: text/javascript
+order: 11000

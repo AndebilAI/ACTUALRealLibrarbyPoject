@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/available?search={{manyTag}}"
+method: GET
+queryParams:
+  search: "{{manyTag}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("20 books on the page", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(20); });
+      pm.test("Counts all 50 available books", () => { pm.expect(j.totalItems).to.equal(50); });
+    language: text/javascript
+order: 15000

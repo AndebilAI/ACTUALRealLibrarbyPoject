@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"title":"a","author":"Vladimir Bartol","isbn":"{{isbn}}","genre":"Roman","year":1938}'
+scripts:
+  - type: beforeRequest
+    code: |-
+      const isbn13 = () => {
+        let b = '978' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');
+        const s = [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);
+        return b + ((10 - s % 10) % 10);
+      };
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      set('isbn', isbn13());
+    language: text/javascript
+  - type: afterResponse
+    code: pm.test("Status is 201", () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 14000

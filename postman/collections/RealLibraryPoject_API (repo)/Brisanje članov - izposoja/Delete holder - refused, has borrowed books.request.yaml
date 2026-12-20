@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members/{{holderMemberId}}?confirm=true"
+method: DELETE
+queryParams:
+  confirm: "true"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 409", () => pm.response.to.have.status(409));
+      const json = pm.response.json();
+      pm.test("Code is has_borrowed_books", () => pm.expect(json.code).to.eql("has_borrowed_books"));
+      pm.test("Reason names the number of books", () => pm.expect(json.message).to.include("1 borrowed book(s)"));
+    language: text/javascript
+order: 19000

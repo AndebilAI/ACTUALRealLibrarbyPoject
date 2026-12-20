@@ -1,0 +1,17 @@
+$kind: http-request
+name: "Special character: percent sign"
+url: "{{baseUrl}}/api/books?pageSize=100&search=%25"
+method: GET
+queryParams:
+  pageSize: "100"
+  search: "%25"
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Our book is in the results", () => { const j = pm.response.json(); pm.expect(j.items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('sD'))); });
+      pm.test("Matched literally, not as 'everything'", () => { const j = pm.response.json(); pm.expect(j.items.every(b => (b.title + b.author).includes('%'))).to.equal(true); });
+    language: text/javascript
+order: 25000

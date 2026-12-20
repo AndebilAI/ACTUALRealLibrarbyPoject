@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books?pageSize=1"
+method: GET
+queryParams:
+  pageSize: "1"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      set('allBooks', pm.response.json().totalItems);
+      pm.test("There are books", () => { pm.expect(pm.response.json().totalItems).to.be.above(3); });
+    language: text/javascript
+order: 18000

@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/login"
+method: POST
+body:
+  type: json
+  content: '{"email":"{{waiterEmail}}","password":"{{memberPassword}}"}'
+scripts:
+  - type: afterResponse
+    code: pm.test("Status is 401", () => pm.response.to.have.status(401));
+    language: text/javascript
+order: 22000

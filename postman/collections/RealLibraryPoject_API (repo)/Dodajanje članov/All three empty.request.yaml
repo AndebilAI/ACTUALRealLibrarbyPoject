@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members"
+method: POST
+body:
+  type: json
+  content: '{"firstName":"","lastName":"","email":""}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 400", () => pm.response.to.have.status(400));
+      pm.test("Each required field has an error", () => {
+          const errors = pm.response.json().errors;
+          pm.expect(errors).to.have.property("firstName");
+          pm.expect(errors).to.have.property("lastName");
+          pm.expect(errors).to.have.property("email");
+      });
+    language: text/javascript
+order: 8000

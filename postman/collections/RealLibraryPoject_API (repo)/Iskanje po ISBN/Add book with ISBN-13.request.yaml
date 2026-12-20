@@ -1,0 +1,41 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"title":"ISBN knjiga {{i13}}","author":"Avtor Testni","isbn":"{{i13}}","genre":"Roman","year":2000}'
+scripts:
+  - type: beforeRequest
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');
+      const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;
+      const check10 = b => { const c = (11 - [...b].reduce((a, d, i) => a + Number(d) * (10 - i), 0) % 11) % 11; return c === 10 ? 'X' : String(c); };
+      const isbn13 = (b = body9()) => '978' + b + check13('978' + b);
+      const isbn10 = (b = body9()) => b + check10(b);
+      const b = body9();
+      set('i13', isbn13(b)); set('i10', isbn10(b));
+      const bad13 = isbn13(b).slice(0, 12) + String((Number(isbn13(b)[12]) + 1) % 10);
+      set('i13bad', bad13);
+      const c10 = check10(b); set('i10bad', b + (c10 === 'X' ? '0' : String((Number(c10) + 1) % 10)));
+      const m = body9(); set('iMissing', isbn13(m));
+      const f = isbn13(b); set('i13hyphens', [f.slice(0,3), f.slice(3,4), f.slice(4,7), f.slice(7,12), f.slice(12)].join('-'));
+      set('i13spaces', [f.slice(0,3), f.slice(3,4), f.slice(4,7), f.slice(7,12), f.slice(12)].join('%20'));
+      set('i10hyphens', [b.slice(0,1), b.slice(1,4), b.slice(4,9), check10(b)].join('-'));
+      set('i13dashes', [f.slice(0,3), f.slice(3,4), f.slice(4,7), f.slice(7,12), f.slice(12)].join('%E2%80%93'));
+      let x; do { x = body9(); } while (check10(x) !== 'X');
+      set('iX10', isbn10(x)); set('iX10lower', isbn10(x).toLowerCase()); set('iX13', isbn13(x));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 201", () => pm.response.to.have.status(201));
+      pm.test("Book created", () => { pm.expect(pm.response.json().book.id).to.be.a('number'); });
+      set('cleanupIds', JSON.stringify([...JSON.parse(get('cleanupIds') || '[]'), pm.response.json().book.id]));
+      set('iId', pm.response.json().book.id);
+    language: text/javascript
+order: 1000

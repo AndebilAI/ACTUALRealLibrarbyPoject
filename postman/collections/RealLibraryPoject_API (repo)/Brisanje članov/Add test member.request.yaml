@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members"
+method: POST
+body:
+  type: json
+  content: '{"firstName":"Test","lastName":"Delete","email":"{{deleteEmail}}"}'
+scripts:
+  - type: beforeRequest
+    code: pm.collectionVariables.set("deleteEmail", "delete_" + Date.now() + "@example.com");
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", () => pm.response.to.have.status(201));
+      pm.collectionVariables.set("memberId", pm.response.json().member.id);
+    language: text/javascript
+order: 3000

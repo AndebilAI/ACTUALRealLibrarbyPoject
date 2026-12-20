@@ -1,0 +1,21 @@
+$kind: http-request
+name: "More books than one page: first page"
+url: "{{baseUrl}}/api/books/inventory?search={{manyTag}}"
+method: GET
+queryParams:
+  search: "{{manyTag}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("20 books on the page", () => { const j = pm.response.json(); pm.expect(j.items).to.have.lengthOf(20); });
+      pm.test("Split into 3 pages of 20", () => { pm.expect(j.totalItems).to.equal(50); pm.expect(j.totalPages).to.equal(3); pm.expect(j.page).to.equal(1); pm.expect(j.pageSize).to.equal(20); });
+      pm.test("There is a next page but no previous page", () => { pm.expect(j.hasNext).to.equal(true); pm.expect(j.hasPrevious).to.equal(false); });
+      pm.test("Books are in title order", () => { pm.expect(j.items[0].title).to.equal(pm.collectionVariables.get('manyTag') + ' knjiga 001'); });
+      pm.test("Responds in under 1000 ms", () => { pm.expect(pm.response.responseTime).to.be.below(1000); });
+      set('pageIds1', JSON.stringify(j.items.map(b => b.id)));
+    language: text/javascript
+order: 9000

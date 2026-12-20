@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books?search=%C4%8Debelica%20in%20%C5%BEabji%20%C5%A1krat%20{{run}}"
+method: GET
+queryParams:
+  search: "%C4%8Debelica%20in%20%C5%BEabji%20%C5%A1krat%20{{run}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Book is listed", () => { pm.expect(pm.response.json().items.map(b => b.id)).to.include(Number(pm.collectionVariables.get('slovenianId'))); });
+    language: text/javascript
+order: 18000
