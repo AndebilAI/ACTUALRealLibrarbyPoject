@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/dev/loans/{{vLoan}}/due-date?daysFromToday=-4"
+method: POST
+queryParams:
+  daysFromToday: "-4"
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 17000

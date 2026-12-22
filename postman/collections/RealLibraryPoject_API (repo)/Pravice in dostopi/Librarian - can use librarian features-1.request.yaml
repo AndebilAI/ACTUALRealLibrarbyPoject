@@ -1,0 +1,11 @@
+$kind: http-request
+name: Librarian - can use librarian features
+url: "{{baseUrl}}/api/members?search=x"
+method: GET
+queryParams:
+  search: x
+scripts:
+  - type: afterResponse
+    code: pm.test("Status is 200", () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 38000

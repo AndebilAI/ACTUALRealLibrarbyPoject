@@ -81,3 +81,34 @@ ISBN errors (400): `isbn_required`, `isbn_invalid` (length or characters), `isbn
   "Before deleting: found ..." check, so they still prove something with paging.
 - `postman/collections/...` (Postman's own sync folder) was not changed; the pipeline uses `Tests/postman/*.json`.
 
+
+
+---
+
+# Reservations, returns, loan register, available books, overdue (US-16, US-13, US-12, US-05, US-14)
+
+No new migration. No new package. Nothing to set in Azure.
+
+## API
+| Request | Who | Notes |
+|---|---|---|
+| POST /api/books/{id}/reservations | logged in | **Changed:** rejected (409 `copy_available`) while a copy is free. 200 returns `code: reserved`, `message` (confirmation), `queuePosition`. The member also gets a confirmation email. |
+| POST /api/books/{id}/return | logged in | Returns `code: returned` or `returned_late` and a `message` with the days late. If someone is waiting: `warning` and `nextWaiting { name, membershipNumber }`. |
+| GET /api/books/available | logged in | Unchanged. New message "No books are currently available." also when the search matches only borrowed books. |
+| GET /api/loans | librarian | `{ items, totalItems, message }`. Each item: loanId, bookId, title, author, isbn, memberName, membershipNumber, memberEmail, borrowedAt, dueAt, daysLate. Empty: "There are no current loans." |
+| GET /api/loans/overdue | librarian | Only loans past the due date, longest overdue first. Empty: "There are no overdue loans." |
+| POST /api/loans/{id}/extend | librarian | Adds 14 days. A loan that is already overdue is extended from today. 404 `loan_not_found`, 409 `loan_returned`. |
+| POST /api/dev/loans/{id}/due-date?daysFromToday=-3 | nobody in production | Test helper for Postman only. Works only when `Dev:ExposeOutbox` is true (same switch as the email outbox, set in the pipeline). Never set it on Azure. |
+
+## Rules
+- A copy that someone could borrow right now means the book cannot be reserved. A copy that is held for the first person in the waiting list does not count as free, so a new member can still join the list.
+- Days late are whole calendar days (UTC dates): due today = not late, due yesterday = 1 day late.
+- A loan with no due date (made before due dates existed) is treated as borrowed date + 14 days.
+- There is no limit on the number of extensions.
+- The member's name is "first name last name" from the member profile; accounts without a profile show their email.
+
+## Where each requirement is tested
+Unit tests: `ReservationTests` (US-16), `ReturnBookTests` (US-13), `LoanRegisterTests` (US-12, and extending), `AvailableBooksTests` (US-05), `OverdueTests` (US-14). They use a test clock (`TestClock`), so dates do not depend on today.
+Postman folders: "Pregled razpoložljivih knjig", "Evidenca izposoje", "Rezervacija knjige", "Vračilo knjige", "Pregled zamud".
+The old request "Reserve it" in "Brisanje knjig" was changed, because reserving a free book is now rejected.
+The "no loans" / "no overdue" / "nothing available" messages are only checked when the whole database really has none (always true in the pipeline).

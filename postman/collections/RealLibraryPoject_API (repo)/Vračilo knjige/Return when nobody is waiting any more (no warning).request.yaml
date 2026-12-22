@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/{{vWait}}/return"
+method: POST
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("No warning", () => { pm.expect(j.warning).to.equal(null); pm.expect(j.nextWaiting).to.equal(null); });
+    language: text/javascript
+order: 35000

@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/{{rBook}}/reservations"
+method: POST
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("Reservation is confirmed", () => { pm.expect(j.code).to.equal('reserved'); pm.expect(j.message).to.include('Reservation confirmed'); pm.expect(j.message).to.include(get('t16')); });
+      pm.test("B is first on the waiting list", () => { pm.expect(j.queuePosition).to.equal(1); });
+      pm.test("Book shows no free copy", () => { pm.expect(j.book.availableCopies).to.equal(0); });
+    language: text/javascript
+order: 11000

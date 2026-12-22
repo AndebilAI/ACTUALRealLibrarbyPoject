@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/loans"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("Register shows the new due date", () => { const l = j.items.find(i => i.loanId === Number(get('eLoanA'))); pm.expect(l.dueAt).to.equal(get('eDueA')); });
+    language: text/javascript
+order: 21000

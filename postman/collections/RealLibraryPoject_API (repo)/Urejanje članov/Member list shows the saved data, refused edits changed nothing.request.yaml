@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members?search=edit.all.{{editTag}}@example.com"
+method: GET
+queryParams:
+  search: edit.all.{{editTag}}@example.com
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const json = pm.response.json();
+      pm.test("The member is found by the new email", () => pm.expect(json.count).to.eql(1));
+      const m = json.members[0];
+      pm.test("It has the data from request 6, not from the refused edits", () => {
+          pm.expect(String(m.id)).to.eql(String(pm.collectionVariables.get("editMemberId")));
+          pm.expect(m.firstName).to.eql("Marija");
+          pm.expect(m.lastName).to.eql("Horvat");
+          pm.expect(m.phone).to.eql("031 555 666");
+          pm.expect(m.membershipNumber).to.eql(pm.collectionVariables.get("editMembershipNumber"));
+      });
+    language: text/javascript
+order: 13000

@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/{{vBook}}/return"
+method: POST
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("Returned on time", () => { pm.expect(j.code).to.equal('returned'); pm.expect(j.message).to.include('on time'); });
+      pm.test("Free copies went up by one", () => { pm.expect(j.book.availableCopies).to.equal(2); });
+      pm.test("No waiting list, so no warning", () => { pm.expect(j.warning).to.equal(null); pm.expect(j.nextWaiting).to.equal(null); });
+    language: text/javascript
+order: 11000

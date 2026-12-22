@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/{{vBook}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("Still 2 free copies", () => { pm.expect(j.availableCopies).to.equal(2); });
+    language: text/javascript
+order: 13000

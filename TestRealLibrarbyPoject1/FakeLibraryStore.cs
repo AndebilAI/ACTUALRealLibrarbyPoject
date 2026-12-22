@@ -9,6 +9,7 @@ public class FakeLibraryStore : ILibraryStore
     public List<Book> Books { get; } = [];
     public List<Loan> Loans { get; } = [];
     public List<Reservation> Reservations { get; } = [];
+    public Dictionary<string, UserInfo> Users { get; } = new();
     public int SaveCount { get; private set; }
 
     public Task<Book?> FindBookAsync(int id) => Task.FromResult(Books.FirstOrDefault(b => b.Id == id));
@@ -27,6 +28,9 @@ public class FakeLibraryStore : ILibraryStore
     public void Add(Book book) { book.Id = Books.Count + 1; Books.Add(book); }
     public void Add(Loan loan) { loan.Id = Loans.Count + 1; Loans.Add(loan); }
     public void Add(Reservation reservation) { reservation.Id = Reservations.Count + 1; Reservations.Add(reservation); }
+
+    public Task<Dictionary<string, UserInfo>> UsersAsync(IEnumerable<string> userIds) =>
+        Task.FromResult(userIds.Distinct().Where(Users.ContainsKey).ToDictionary(id => id, id => Users[id]));
 
     public Task SaveAsync() { SaveCount++; return Task.CompletedTask; }
 }

@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"title":"{{t13}} dva izvoda","author":"Avtor Testni","isbn":"{{vIsbn}}","genre":"Roman","year":2000,"increaseCopies":true}'
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Copies increased", () => { pm.expect(pm.response.json().book.totalCopies).to.equal(2); });
+    language: text/javascript
+order: 3000

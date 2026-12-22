@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/{{vWait}}/return"
+method: POST
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("Warning names the first waiting member", () => { pm.expect(j.warning).to.include(get('vB')); pm.expect(j.nextWaiting.name).to.equal(get('vB')); });
+      pm.test("It is not C", () => { pm.expect(j.warning).to.not.include(get('vC')); });
+    language: text/javascript
+order: 29000

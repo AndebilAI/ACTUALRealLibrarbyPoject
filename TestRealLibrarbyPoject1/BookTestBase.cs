@@ -11,13 +11,21 @@ public abstract class BookTestBase
 
     protected FakeLibraryStore Store = null!;
     protected BookService Service = null!;
+    protected FakeEmailSender Mail = null!;
+    protected TestClock Clock = null!;
 
     [TestInitialize]
     public void Setup()
     {
         Store = new FakeLibraryStore();
-        Service = new BookService(Store);
+        Mail = new FakeEmailSender();
+        Clock = new TestClock(new DateTime(2026, 12, 21, 10, 0, 0, DateTimeKind.Utc));
+        Service = new BookService(Store, Mail, Clock);
+        OnSetup();
     }
+
+    /// <summary>Lets a test class add its own starting data after the store and service exist.</summary>
+    protected virtual void OnSetup() { }
 
     protected static AddBookInput Input(string? title = "Alamut", string? author = "Vladimir Bartol",
         string? isbn = Isbn13, string? genre = "Roman", int? year = 1938, bool? increase = null) =>
@@ -45,5 +53,34 @@ public abstract class BookTestBase
         var result = await Service.AddAsync(input ?? Input());
         Assert.AreEqual(ResultStatus.Created, result.Status);
         return result.Book!.Id;
+    }
+
+    /// <summary>Adds a book with this many copies (the second add of the same ISBN raises the copy count).</summary>
+    protected async Task<int> AddBookWithCopies(int copies, string title = "Alamut")
+    {
+        var isbn = NextIsbn();
+        var id = await AddBook(Input(title, "Avtor Testni", isbn, "Roman", 2000));
+        for (var i = 1; i < copies; i++)
+        {
+            var more = await Service.AddAsync(Input(title, "Avtor Testni", isbn, "Roman", 2000, increase: true));
+            Assert.AreEqual("copies_increased", more.Code);
+        }
+        return id;
+    }
+
+    /// <summary>Makes a login account known to the fake store, so its name and email can be shown.</summary>
+    protected void Member(string userId, string name, string? number = null) =>
+        Store.Users[userId] = new UserInfo(userId, $"{userId}@example.com", name, number);
+
+    protected async Task Borrow(int bookId, string userId)
+    {
+        var result = await Service.BorrowAsync(bookId, userId);
+        Assert.AreEqual(ResultStatus.Ok, result.Status, result.Message);
+    }
+
+    protected async Task Reserve(int bookId, string userId)
+    {
+        var result = await Service.ReserveAsync(bookId, userId);
+        Assert.AreEqual(ResultStatus.Ok, result.Status, result.Message);
     }
 }

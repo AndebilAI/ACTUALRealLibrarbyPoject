@@ -13,7 +13,17 @@ public class BookService
 
     private readonly ILibraryStore _store;
 
-    public BookService(ILibraryStore store) => _store = store;
+    private readonly IEmailSender? _mail;
+    private readonly TimeProvider _time;
+
+    public BookService(ILibraryStore store, IEmailSender? mail = null, TimeProvider? time = null)
+    {
+        _store = store;
+        _mail = mail;
+        _time = time ?? TimeProvider.System;
+    }
+
+    private DateTime Now => _time.GetUtcNow().UtcDateTime;
 
     public async Task<ServiceResult> AddAsync(AddBookInput input)
     {
@@ -154,7 +164,10 @@ public class BookService
         {
             var filtered = !string.IsNullOrWhiteSpace(query.Search) || !string.IsNullOrWhiteSpace(query.Author)
                            || !string.IsNullOrWhiteSpace(query.Genre) || query.Year != null;
-            note = filtered ? "No books match your search."
+            // Books match the filter but all copies are out: say so, rather than "no match".
+            var matchesExist = filtered && onlyAvailable && (await ListAsync(query)).Count > 0;
+            note = matchesExist ? "No books are currently available."
+                 : filtered ? "No books match your search."
                  : onlyAvailable ? "No books are currently available."
                  : "There are no books in the catalogue.";
         }
@@ -212,7 +225,7 @@ public class BookService
 
         if (position >= 0) queue[position].IsActive = false;
 
-        var borrowedAt = DateTime.UtcNow;
+        var borrowedAt = Now;
         _store.Add(new Loan
         {
             BookId = bookId,
@@ -233,9 +246,29 @@ public class BookService
         var loan = (await _store.LoansAsync(bookId)).FirstOrDefault(l => l.ReturnedAt == null && l.UserId == userId);
         if (loan == null) return Conflict("not_borrowed", "You have not borrowed this book.");
 
-        loan.ReturnedAt = DateTime.UtcNow;
+        var now = Now;
+        loan.ReturnedAt = now;
         await _store.SaveAsync();
-        return new(ResultStatus.Ok, Book: await ToResponseAsync(book));
+
+        var daysLate = DaysLate(DueDate(loan), now);
+        var message = daysLate > 0
+            ? $"The book was returned {daysLate} day(s) after the due date."
+            : "The book was returned on time.";
+
+        // Whoever is first on the waiting list should be told the copy is free again.
+        var first = (await _store.ActiveReservationsAsync(bookId))
+            .OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).FirstOrDefault();
+        string? warning = null;
+        WaitingMember? next = null;
+        if (first != null)
+        {
+            var info = (await _store.UsersAsync([first.UserId])).GetValueOrDefault(first.UserId);
+            next = new WaitingMember(info?.Name ?? first.UserId, info?.MembershipNumber);
+            warning = $"{next.Name} is first on the waiting list for this book.";
+        }
+
+        return new(ResultStatus.Ok, daysLate > 0 ? "returned_late" : "returned", message,
+            await ToResponseAsync(book), Warning: warning, NextWaiting: next);
     }
 
     public async Task<ServiceResult> ReserveAsync(int bookId, string userId)
@@ -243,14 +276,103 @@ public class BookService
         var book = await FindActiveAsync(bookId);
         if (book == null) return NotFound();
 
-        if ((await _store.LoansAsync(bookId)).Any(l => l.ReturnedAt == null && l.UserId == userId))
+        var active = (await _store.LoansAsync(bookId)).Where(l => l.ReturnedAt == null).ToList();
+        if (active.Any(l => l.UserId == userId))
             return Conflict("already_borrowed", "You already have this book.");
-        if ((await _store.ActiveReservationsAsync(bookId)).Any(r => r.UserId == userId))
+
+        var queue = (await _store.ActiveReservationsAsync(bookId)).OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).ToList();
+        if (queue.Any(r => r.UserId == userId))
             return Conflict("already_reserved", "You have already reserved this book.");
 
-        _store.Add(new Reservation { BookId = bookId, UserId = userId, CreatedAt = DateTime.UtcNow });
+        // A copy that someone could borrow right now means there is nothing to wait for.
+        if (book.TotalCopies - active.Count > queue.Count)
+            return Conflict("copy_available", "A copy of this book is available. Borrow it instead of reserving it.");
+
+        _store.Add(new Reservation { BookId = bookId, UserId = userId, CreatedAt = Now });
         await _store.SaveAsync();
-        return new(ResultStatus.Ok, Book: await ToResponseAsync(book));
+
+        var position = queue.Count + 1;
+        var message = $"Reservation confirmed for \"{book.Title}\". You are number {position} on the waiting list.";
+        await TrySendAsync(userId, $"Reservation confirmed: {book.Title}", message);
+        return new(ResultStatus.Ok, "reserved", message, await ToResponseAsync(book), QueuePosition: position);
+    }
+
+    private async Task TrySendAsync(string userId, string subject, string body)
+    {
+        if (_mail == null) return;
+        try
+        {
+            var info = (await _store.UsersAsync([userId])).GetValueOrDefault(userId);
+            if (info == null || string.IsNullOrWhiteSpace(info.Email)) return;
+            await _mail.SendAsync(new EmailMessage(info.Email, subject, body));
+        }
+        catch
+        {
+            // The reservation is saved; a failed email must not undo it.
+        }
+    }
+
+    // ---------- loan register, extensions, overdue ----------
+
+    private static DateTime DueDate(Loan loan) => loan.DueAt ?? loan.BorrowedAt.AddDays(LoanPeriodDays);
+
+    /// <summary>Whole calendar days after the due date. Due today is 0, due yesterday is 1.</summary>
+    private static int DaysLate(DateTime due, DateTime now) => Math.Max(0, (now.Date - due.Date).Days);
+
+    private async Task<List<LoanItem>> LoanItemsAsync(IEnumerable<Loan> loans)
+    {
+        var list = loans.ToList();
+        var now = Now;
+        var books = (await _store.ActiveBooksAsync()).ToDictionary(b => b.Id);
+        var users = await _store.UsersAsync(list.Select(l => l.UserId));
+
+        var items = new List<LoanItem>();
+        foreach (var l in list)
+        {
+            var book = books.GetValueOrDefault(l.BookId) ?? await _store.FindBookAsync(l.BookId);
+            var user = users.GetValueOrDefault(l.UserId);
+            var due = DueDate(l);
+            items.Add(new LoanItem(l.Id, l.BookId, book?.Title ?? "", book?.Author ?? "", book?.Isbn ?? "",
+                user?.Name ?? l.UserId, user?.MembershipNumber, user?.Email ?? "",
+                l.BorrowedAt, due, DaysLate(due, now)));
+        }
+        return items;
+    }
+
+    /// <summary>Everything that is borrowed right now, oldest loan first.</summary>
+    public async Task<LoanList> CurrentLoansAsync()
+    {
+        var loans = (await _store.LoansAsync()).Where(l => l.ReturnedAt == null)
+            .OrderBy(l => l.BorrowedAt).ThenBy(l => l.Id);
+        var items = await LoanItemsAsync(loans);
+        return new LoanList(items, items.Count, items.Count == 0 ? "There are no current loans." : null);
+    }
+
+    /// <summary>Loans past their due date, longest overdue first.</summary>
+    public async Task<LoanList> OverdueLoansAsync()
+    {
+        var loans = (await _store.LoansAsync()).Where(l => l.ReturnedAt == null);
+        var items = (await LoanItemsAsync(loans)).Where(i => i.DaysLate > 0)
+            .OrderByDescending(i => i.DaysLate).ThenBy(i => i.DueAt).ThenBy(i => i.LoanId).ToList();
+        return new LoanList(items, items.Count, items.Count == 0 ? "There are no overdue loans." : null);
+    }
+
+    /// <summary>Adds the normal loan period. An overdue loan is extended from today, so it stops being overdue.</summary>
+    public async Task<ServiceResult> ExtendLoanAsync(int loanId)
+    {
+        var loan = (await _store.LoansAsync()).FirstOrDefault(l => l.Id == loanId);
+        if (loan == null)
+            return new(ResultStatus.NotFound, "loan_not_found", "This loan does not exist.");
+        if (loan.ReturnedAt != null)
+            return Conflict("loan_returned", "This loan has already been returned, so it cannot be extended.");
+
+        var now = Now;
+        var due = DueDate(loan);
+        loan.DueAt = (due > now ? due : now).AddDays(LoanPeriodDays);
+        await _store.SaveAsync();
+
+        var item = (await LoanItemsAsync([loan]))[0];
+        return new(ResultStatus.Ok, "extended", $"The loan was extended. The new due date is {item.DueAt:yyyy-MM-dd}.", Loan: item);
     }
 
     public async Task<ServiceResult> CancelReservationAsync(int bookId, string userId)

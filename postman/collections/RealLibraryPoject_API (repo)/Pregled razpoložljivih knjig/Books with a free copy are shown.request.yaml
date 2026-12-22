@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/available?search={{t05}}"
+method: GET
+queryParams:
+  search: "{{t05}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("X and Y are listed with a free copy", () => { const ids = j.items.map(b => b.id); pm.expect(ids).to.include.members([Number(get('aX')), Number(get('aY'))]); j.items.forEach(b => pm.expect(b.availableCopies).to.be.above(0)); pm.expect(j.message).to.equal(null); });
+    language: text/javascript
+order: 6000

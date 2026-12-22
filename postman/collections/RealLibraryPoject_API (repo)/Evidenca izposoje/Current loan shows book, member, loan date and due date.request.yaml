@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/loans"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      const mine = j.items.filter(i => i.bookId === Number(get('eP')));
+      pm.test("There is exactly one loan of P", () => { pm.expect(mine).to.have.lengthOf(1); });
+      pm.test("Book and member are shown", () => { const l = mine[0]; pm.expect(l.title).to.equal(get('t12') + ' knjiga P'); pm.expect(l.author).to.equal('Avtor Testni'); pm.expect(l.memberEmail.toLowerCase()).to.equal(get('eA').toLowerCase()); pm.expect(l.memberName).to.be.a('string').that.is.not.empty; });
+      pm.test("Loan date and due date are 14 days apart", () => { const l = mine[0]; const days = (new Date(l.dueAt) - new Date(l.borrowedAt)) / 86400000; pm.expect(days).to.be.within(13.99, 14.01); pm.expect(l.daysLate).to.equal(0); });
+      pm.test("Loan date is today", () => { pm.expect(Math.abs(Date.now() - new Date(mine[0].borrowedAt).getTime())).to.be.below(5 * 60 * 1000); });
+    language: text/javascript
+order: 11000

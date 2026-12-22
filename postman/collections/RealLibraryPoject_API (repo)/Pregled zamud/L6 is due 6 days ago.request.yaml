@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/api/dev/loans/{{devLoan}}/due-date?daysFromToday=-6"
+method: POST
+queryParams:
+  daysFromToday: "-6"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      const l = JSON.parse(get('oLoans')).find(i => i.bookId === Number(get('oL6'))); set('devLoan', l.loanId);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 26000

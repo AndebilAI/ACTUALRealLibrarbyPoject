@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members?search=edit.{{editTag}}@example.com"
+method: GET
+queryParams:
+  search: edit.{{editTag}}@example.com
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Nobody has the old email any more", () => pm.expect(pm.response.json().count).to.eql(0));
+    language: text/javascript
+order: 14000

@@ -247,6 +247,5261 @@
       ]
     },
     {
+      "name": "Pregled razpoložljivih knjig",
+      "item": [
+        {
+          "name": "Log in as librarian",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "set('t05', 'Razpolozljiva ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "No available books (only checked when the whole library has none)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "if (j.totalItems === 0) {",
+                  "  pm.test('Nothing available: a message is shown', () => pm.expect(j.message).to.equal('No books are currently available.'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/available"
+          },
+          "response": []
+        },
+        {
+          "name": "No book of this test exists yet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Nothing found\", () => { pm.expect(j.items).to.have.lengthOf(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/available?search={{t05}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Create book X",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "set('aXIsbn', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "set('aX', pm.response.json().book.id);",
+                  "pm.test(\"Book has one copy\", () => { pm.expect(pm.response.json().book.totalCopies).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{t05}} knjiga X\",\"author\":\"Avtor Testni\",\"isbn\":\"{{aXIsbn}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create book Y",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "set('aYIsbn', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "set('aY', pm.response.json().book.id);",
+                  "pm.test(\"Book has one copy\", () => { pm.expect(pm.response.json().book.totalCopies).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{t05}} knjiga Y\",\"author\":\"Avtor Testni\",\"isbn\":\"{{aYIsbn}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Books with a free copy are shown",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"X and Y are listed with a free copy\", () => { const ids = j.items.map(b => b.id); pm.expect(ids).to.include.members([Number(get('aX')), Number(get('aY'))]); j.items.forEach(b => pm.expect(b.availableCopies).to.be.above(0)); pm.expect(j.message).to.equal(null); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/available?search={{t05}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Borrow the last free copy of X",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No free copy left\", () => { pm.expect(pm.response.json().book.availableCopies).to.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{aX}}/borrow"
+          },
+          "response": []
+        },
+        {
+          "name": "A book without free copies is not shown",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Y is shown, X has disappeared\", () => { const ids = j.items.map(b => b.id); pm.expect(ids).to.include(Number(get('aY'))); pm.expect(ids).to.not.include(Number(get('aX'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/available?search={{t05}}"
+          },
+          "response": []
+        },
+        {
+          "name": "The book is still in the inventory",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"X is there with 0 free copies\", () => { const x = j.items.find(b => b.id === Number(get('aX'))); pm.expect(x).to.exist; pm.expect(x.availableCopies).to.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/inventory?search={{t05}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Return the last copy of X",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{aX}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "The returned book is back on the list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"X and Y are listed\", () => { const ids = j.items.map(b => b.id); pm.expect(ids).to.include.members([Number(get('aX')), Number(get('aY'))]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/available?search={{t05}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Borrow X again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{aX}}/borrow"
+          },
+          "response": []
+        },
+        {
+          "name": "Borrow Y",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{aY}}/borrow"
+          },
+          "response": []
+        },
+        {
+          "name": "Every book is borrowed: a message is shown",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"No items and a message\", () => { pm.expect(j.items).to.have.lengthOf(0); pm.expect(j.totalItems).to.equal(0); pm.expect(j.message).to.equal('No books are currently available.'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/available?search={{t05}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - return X",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{aX}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - return Y",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{aY}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - remove book X",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{aX}}?confirm=true"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - remove book Y",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{aY}}?confirm=true"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Evidenca izposoje",
+      "item": [
+        {
+          "name": "Log in as librarian",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "set('t12', 'Evidenca ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register without loans (only checked when nothing is borrowed)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Response has the expected shape\", () => { pm.expect(j).to.include.keys('items', 'totalItems', 'message'); });",
+                  "if (j.totalItems === 0) {",
+                  "  pm.test('No loans: a message is shown', () => { pm.expect(j.message).to.equal('There are no current loans.'); pm.expect(j.items).to.have.lengthOf(0); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans"
+          },
+          "response": []
+        },
+        {
+          "name": "Create book P with two copies",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "set('ePIsbn', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "set('eP', pm.response.json().book.id);",
+                  "pm.test(\"Book has one copy\", () => { pm.expect(pm.response.json().book.totalCopies).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{t12}} knjiga P\",\"author\":\"Avtor Testni\",\"isbn\":\"{{ePIsbn}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create book P with two copies - copy 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Copies increased\", () => { pm.expect(pm.response.json().book.totalCopies).to.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{t12}} knjiga P\",\"author\":\"Avtor Testni\",\"isbn\":\"{{ePIsbn}}\",\"genre\":\"Roman\",\"year\":2000,\"increaseCopies\":true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create book Q",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "set('eQIsbn', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "set('eQ', pm.response.json().book.id);",
+                  "pm.test(\"Book has one copy\", () => { pm.expect(pm.response.json().book.totalCopies).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{t12}} knjiga Q\",\"author\":\"Avtor Testni\",\"isbn\":\"{{eQIsbn}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register member A",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "set('eA', 'evA_' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{eA}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register member B",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "set('eB', 'evB_' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{eB}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{eA}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A borrows P",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{eP}}/borrow"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as librarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Current loan shows book, member, loan date and due date",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "const mine = j.items.filter(i => i.bookId === Number(get('eP')));",
+                  "pm.test(\"There is exactly one loan of P\", () => { pm.expect(mine).to.have.lengthOf(1); });",
+                  "pm.test(\"Book and member are shown\", () => { const l = mine[0]; pm.expect(l.title).to.equal(get('t12') + ' knjiga P'); pm.expect(l.author).to.equal('Avtor Testni'); pm.expect(l.memberEmail.toLowerCase()).to.equal(get('eA').toLowerCase()); pm.expect(l.memberName).to.be.a('string').that.is.not.empty; });",
+                  "pm.test(\"Loan date and due date are 14 days apart\", () => { const l = mine[0]; const days = (new Date(l.dueAt) - new Date(l.borrowedAt)) / 86400000; pm.expect(days).to.be.within(13.99, 14.01); pm.expect(l.daysLate).to.equal(0); });",
+                  "pm.test(\"Loan date is today\", () => { pm.expect(Math.abs(Date.now() - new Date(mine[0].borrowedAt).getTime())).to.be.below(5 * 60 * 1000); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{eA}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A borrows Q as well",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{eQ}}/borrow"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as librarian again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Several loans of the same member",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"A has two loans, P and Q\", () => { const a = j.items.filter(i => i.memberEmail.toLowerCase() === get('eA').toLowerCase()); pm.expect(a.map(i => i.bookId).sort()).to.eql([Number(get('eP')), Number(get('eQ'))].sort()); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{eB}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "B borrows the second copy of P",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{eP}}/borrow"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as librarian a third time",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Two copies of one book to different members",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "const mine = j.items.filter(i => i.bookId === Number(get('eP')));",
+                  "pm.test(\"Both loans of P are listed with different members\", () => { pm.expect(mine).to.have.lengthOf(2); pm.expect(new Set(mine.map(i => i.memberEmail.toLowerCase())).size).to.equal(2); });",
+                  "const l = mine.find(i => i.memberEmail.toLowerCase() === get('eA').toLowerCase()); set('eLoanA', l.loanId); set('eDueA', l.dueAt);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans"
+          },
+          "response": []
+        },
+        {
+          "name": "Extend A's loan of P",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"New due date is 14 days after the old one\", () => { const days = (new Date(j.loan.dueAt) - new Date(get('eDueA'))) / 86400000; pm.expect(j.code).to.equal('extended'); pm.expect(days).to.be.within(13.99, 14.01); });",
+                  "pm.test(\"Message shows the new date\", () => { pm.expect(j.message).to.include(j.loan.dueAt.substring(0, 10)); });",
+                  "set('eDueA', j.loan.dueAt);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans/{{eLoanA}}/extend"
+          },
+          "response": []
+        },
+        {
+          "name": "Loan with an extended deadline shows the new due date",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Register shows the new due date\", () => { const l = j.items.find(i => i.loanId === Number(get('eLoanA'))); pm.expect(l.dueAt).to.equal(get('eDueA')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as A to return",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{eA}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A returns Q",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{eQ}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as librarian a fourth time",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Returned book is not on the list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Q is gone, P is still there\", () => { const ids = j.items.map(i => i.bookId); pm.expect(ids).to.not.include(Number(get('eQ'))); pm.expect(ids).to.include(Number(get('eP'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans"
+          },
+          "response": []
+        },
+        {
+          "name": "Extend a loan that does not exist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Code is loan_not_found\", () => { pm.expect(pm.response.json().code).to.equal('loan_not_found'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans/999999999/extend"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as A once more",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{eA}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A returns P",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{eP}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as librarian a fifth time",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Extend a loan that was returned (rejected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Code is loan_returned\", () => { pm.expect(pm.response.json().code).to.equal('loan_returned'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans/{{eLoanA}}/extend"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as B to return",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{eB}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "B returns P",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{eP}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as a member",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{eB}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A member cannot open the register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans"
+          },
+          "response": []
+        },
+        {
+          "name": "A member cannot extend a loan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans/{{eLoanA}}/extend"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - log in as librarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register no longer lists the test books",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Nothing of this test is left\", () => { pm.expect(j.items.filter(i => [Number(get('eP')), Number(get('eQ'))].includes(i.bookId))).to.have.lengthOf(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - remove book P",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{eP}}?confirm=true"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - remove book Q",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{eQ}}?confirm=true"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Rezervacija knjige",
+      "item": [
+        {
+          "name": "Log in as librarian",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "set('t16', 'Rezervacija ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create book",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "set('rIsbn', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "set('rBook', pm.response.json().book.id);",
+                  "pm.test(\"Book has one copy\", () => { pm.expect(pm.response.json().book.totalCopies).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{t16}} knjiga\",\"author\":\"Avtor Testni\",\"isbn\":\"{{rIsbn}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register member A (holder)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "set('rA', 'rezA_' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{rA}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register member B",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "set('rB', 'rezB_' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{rB}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register member C",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "set('rC', 'rezC_' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{rC}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{rA}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reserve a book that has a free copy (rejected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Code is copy_available\", () => { pm.expect(pm.response.json().code).to.equal('copy_available'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{rBook}}/reservations"
+          },
+          "response": []
+        },
+        {
+          "name": "A borrows the only copy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{rBook}}/borrow"
+          },
+          "response": []
+        },
+        {
+          "name": "A reserves the book A has borrowed (rejected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Code is already_borrowed\", () => { pm.expect(pm.response.json().code).to.equal('already_borrowed'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{rBook}}/reservations"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{rB}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reserve a borrowed book (success and confirmation)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Reservation is confirmed\", () => { pm.expect(j.code).to.equal('reserved'); pm.expect(j.message).to.include('Reservation confirmed'); pm.expect(j.message).to.include(get('t16')); });",
+                  "pm.test(\"B is first on the waiting list\", () => { pm.expect(j.queuePosition).to.equal(1); });",
+                  "pm.test(\"Book shows no free copy\", () => { pm.expect(j.book.availableCopies).to.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{rBook}}/reservations"
+          },
+          "response": []
+        },
+        {
+          "name": "B received a confirmation email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Email is addressed to B and names the book\", () => { pm.expect(j.to.toLowerCase()).to.equal(get('rB').toLowerCase()); pm.expect(j.subject).to.include('Reservation confirmed'); pm.expect(j.subject).to.include(get('t16')); pm.expect(j.body).to.include('number 1'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dev/last-email?to={{rB}}"
+          },
+          "response": []
+        },
+        {
+          "name": "B reserves the same book again (rejected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Code is already_reserved\", () => { pm.expect(pm.response.json().code).to.equal('already_reserved'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{rBook}}/reservations"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as C",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{rC}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A different member reserves the same title (success)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"C is second on the waiting list\", () => { pm.expect(j.code).to.equal('reserved'); pm.expect(j.queuePosition).to.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{rBook}}/reservations"
+          },
+          "response": []
+        },
+        {
+          "name": "C received a confirmation email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Email is addressed to C and says number 2\", () => { pm.expect(j.to.toLowerCase()).to.equal(get('rC').toLowerCase()); pm.expect(j.body).to.include('number 2'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dev/last-email?to={{rC}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - C cancels",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{rBook}}/reservations"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - log in as B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{rB}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - B cancels",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{rBook}}/reservations"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - log in as A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{rA}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - A returns the book",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{rBook}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - log in as librarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - remove the book",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{rBook}}?confirm=true"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Vračilo knjige",
+      "item": [
+        {
+          "name": "Log in as librarian",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "set('t13', 'Vracilo ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create book with two copies",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "set('vIsbn', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "set('vBook', pm.response.json().book.id);",
+                  "pm.test(\"Book has one copy\", () => { pm.expect(pm.response.json().book.totalCopies).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{t13}} dva izvoda\",\"author\":\"Avtor Testni\",\"isbn\":\"{{vIsbn}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create book with two copies - copy 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Copies increased\", () => { pm.expect(pm.response.json().book.totalCopies).to.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{t13}} dva izvoda\",\"author\":\"Avtor Testni\",\"isbn\":\"{{vIsbn}}\",\"genre\":\"Roman\",\"year\":2000,\"increaseCopies\":true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create book for the waiting list",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "set('vWaitIsbn', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "set('vWait', pm.response.json().book.id);",
+                  "pm.test(\"Book has one copy\", () => { pm.expect(pm.response.json().book.totalCopies).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{t13}} cakalna lista\",\"author\":\"Avtor Testni\",\"isbn\":\"{{vWaitIsbn}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register member A",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "set('vA', 'vraA_' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{vA}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register member B",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "set('vB', 'vraB_' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{vB}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register member C",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "set('vC', 'vraC_' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{vC}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{vA}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Return a book that is not borrowed (rejected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Code is not_borrowed\", () => { pm.expect(pm.response.json().code).to.equal('not_borrowed'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{vBook}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "A borrows a copy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"One copy left\", () => { pm.expect(pm.response.json().book.availableCopies).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{vBook}}/borrow"
+          },
+          "response": []
+        },
+        {
+          "name": "Return on time",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Returned on time\", () => { pm.expect(j.code).to.equal('returned'); pm.expect(j.message).to.include('on time'); });",
+                  "pm.test(\"Free copies went up by one\", () => { pm.expect(j.book.availableCopies).to.equal(2); });",
+                  "pm.test(\"No waiting list, so no warning\", () => { pm.expect(j.warning).to.equal(null); pm.expect(j.nextWaiting).to.equal(null); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{vBook}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "Return the same loan again (rejected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Code is not_borrowed\", () => { pm.expect(pm.response.json().code).to.equal('not_borrowed'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{vBook}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "Free copies did not change after the second return",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Still 2 free copies\", () => { pm.expect(j.availableCopies).to.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{vBook}}"
+          },
+          "response": []
+        },
+        {
+          "name": "A borrows a copy again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{vBook}}/borrow"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as librarian to read the loan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Find A's loan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "const l = j.items.find(i => i.bookId === Number(get('vBook')) && i.memberEmail.toLowerCase() === get('vA').toLowerCase());",
+                  "pm.test(\"Loan is in the register\", () => { pm.expect(l).to.exist; });",
+                  "set('vLoan', l ? l.loanId : '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans"
+          },
+          "response": []
+        },
+        {
+          "name": "Make the loan 4 days overdue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/dev/loans/{{vLoan}}/due-date?daysFromToday=-4"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as A again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{vA}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Return after the due date",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Returned late and the days are reported\", () => { pm.expect(j.code).to.equal('returned_late'); pm.expect(j.message).to.include('4 day(s)'); });",
+                  "pm.test(\"Free copies went up by one\", () => { pm.expect(j.book.availableCopies).to.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{vBook}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as librarian to read the history",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Return dates are in the history",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Both loans have a return date\", () => { pm.expect(j).to.have.lengthOf(2); j.forEach(l => { pm.expect(l.returnedAt).to.be.a('string'); pm.expect(new Date(l.returnedAt).getTime()).to.be.at.least(new Date(l.borrowedAt).getTime()); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{vBook}}/loans"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as A for the waiting list book",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{vA}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A borrows the book with a waiting list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{vWait}}/borrow"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{vB}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "B reserves it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{vWait}}/reservations"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as C",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{vC}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "C reserves it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{vWait}}/reservations"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as A to return",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{vA}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Return a book with a waiting list (warning about first in line)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Warning names the first waiting member\", () => { pm.expect(j.warning).to.include(get('vB')); pm.expect(j.nextWaiting.name).to.equal(get('vB')); });",
+                  "pm.test(\"It is not C\", () => { pm.expect(j.warning).to.not.include(get('vC')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{vWait}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - log in as B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{vB}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - B borrows the held copy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{vWait}}/borrow"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - log in as C",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{vC}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - C cancels",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{vWait}}/reservations"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - log in as B again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{vB}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Return when nobody is waiting any more (no warning)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"No warning\", () => { pm.expect(j.warning).to.equal(null); pm.expect(j.nextWaiting).to.equal(null); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{vWait}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - log in as librarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - remove the two-copy book",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{vBook}}?confirm=true"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - remove the waiting list book",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{vWait}}?confirm=true"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Pregled zamud",
+      "item": [
+        {
+          "name": "Log in as librarian",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "set('t14', 'Zamuda ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "No overdue loans (only checked when the whole library has none)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Response has the expected shape\", () => { pm.expect(j).to.include.keys('items', 'totalItems', 'message'); });",
+                  "if (j.totalItems === 0) {",
+                  "  pm.test('No overdue loans: a message is shown', () => { pm.expect(j.message).to.equal('There are no overdue loans.'); pm.expect(j.items).to.have.lengthOf(0); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans/overdue"
+          },
+          "response": []
+        },
+        {
+          "name": "Create book L1 (will be 3 days late)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "set('oIsbn1', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "set('oL1', pm.response.json().book.id);",
+                  "pm.test(\"Book has one copy\", () => { pm.expect(pm.response.json().book.totalCopies).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{t14}} L1\",\"author\":\"Avtor Testni\",\"isbn\":\"{{oIsbn1}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create book L2 (will be 10 days late)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "set('oIsbn2', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "set('oL2', pm.response.json().book.id);",
+                  "pm.test(\"Book has one copy\", () => { pm.expect(pm.response.json().book.totalCopies).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{t14}} L2\",\"author\":\"Avtor Testni\",\"isbn\":\"{{oIsbn2}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create book L3 (will be 1 day late)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "set('oIsbn3', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "set('oL3', pm.response.json().book.id);",
+                  "pm.test(\"Book has one copy\", () => { pm.expect(pm.response.json().book.totalCopies).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{t14}} L3\",\"author\":\"Avtor Testni\",\"isbn\":\"{{oIsbn3}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create book L4 (due today)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "set('oIsbn4', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "set('oL4', pm.response.json().book.id);",
+                  "pm.test(\"Book has one copy\", () => { pm.expect(pm.response.json().book.totalCopies).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{t14}} L4\",\"author\":\"Avtor Testni\",\"isbn\":\"{{oIsbn4}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create book L5 (not due yet)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "set('oIsbn5', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "set('oL5', pm.response.json().book.id);",
+                  "pm.test(\"Book has one copy\", () => { pm.expect(pm.response.json().book.totalCopies).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{t14}} L5\",\"author\":\"Avtor Testni\",\"isbn\":\"{{oIsbn5}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create book L6 (will be 6 days late)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const body9 = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');",
+                  "const check13 = b => (10 - [...b].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10;",
+                  "const isbn13 = (b = body9()) => '978' + b + check13('978' + b);",
+                  "set('oIsbn6', isbn13());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "set('oL6', pm.response.json().book.id);",
+                  "pm.test(\"Book has one copy\", () => { pm.expect(pm.response.json().book.totalCopies).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{t14}} L6\",\"author\":\"Avtor Testni\",\"isbn\":\"{{oIsbn6}}\",\"genre\":\"Roman\",\"year\":2000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register member A",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "set('oA', 'zamA_' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{oA}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register member B",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "set('oB', 'zamB_' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{oB}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{oA}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A borrows L1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL1}}/borrow"
+          },
+          "response": []
+        },
+        {
+          "name": "A borrows L2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL2}}/borrow"
+          },
+          "response": []
+        },
+        {
+          "name": "A borrows L3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL3}}/borrow"
+          },
+          "response": []
+        },
+        {
+          "name": "A borrows L4",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL4}}/borrow"
+          },
+          "response": []
+        },
+        {
+          "name": "A borrows L5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL5}}/borrow"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{oB}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "B borrows L6",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL6}}/borrow"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as librarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Read the loan numbers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "set('oLoans', JSON.stringify(j.items.filter(i => i.title.startsWith(get('t14'))).map(i => ({ bookId: i.bookId, loanId: i.loanId }))));",
+                  "pm.test(\"All six loans are in the register\", () => { pm.expect(JSON.parse(get('oLoans'))).to.have.lengthOf(6); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans"
+          },
+          "response": []
+        },
+        {
+          "name": "L1 is due 3 days ago",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const l = JSON.parse(get('oLoans')).find(i => i.bookId === Number(get('oL1'))); set('devLoan', l.loanId);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/dev/loans/{{devLoan}}/due-date?daysFromToday=-3"
+          },
+          "response": []
+        },
+        {
+          "name": "L2 is due 10 days ago",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const l = JSON.parse(get('oLoans')).find(i => i.bookId === Number(get('oL2'))); set('devLoan', l.loanId);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/dev/loans/{{devLoan}}/due-date?daysFromToday=-10"
+          },
+          "response": []
+        },
+        {
+          "name": "L3 is due yesterday",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const l = JSON.parse(get('oLoans')).find(i => i.bookId === Number(get('oL3'))); set('devLoan', l.loanId);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/dev/loans/{{devLoan}}/due-date?daysFromToday=-1"
+          },
+          "response": []
+        },
+        {
+          "name": "L4 is due today",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const l = JSON.parse(get('oLoans')).find(i => i.bookId === Number(get('oL4'))); set('devLoan', l.loanId);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/dev/loans/{{devLoan}}/due-date?daysFromToday=0"
+          },
+          "response": []
+        },
+        {
+          "name": "L5 is due in 5 days",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const l = JSON.parse(get('oLoans')).find(i => i.bookId === Number(get('oL5'))); set('devLoan', l.loanId);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/dev/loans/{{devLoan}}/due-date?daysFromToday=5"
+          },
+          "response": []
+        },
+        {
+          "name": "L6 is due 6 days ago",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const l = JSON.parse(get('oLoans')).find(i => i.bookId === Number(get('oL6'))); set('devLoan', l.loanId);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/dev/loans/{{devLoan}}/due-date?daysFromToday=-6"
+          },
+          "response": []
+        },
+        {
+          "name": "Overdue loans are shown with the right days, longest first",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "const ours = j.items.filter(i => i.title.startsWith(get('t14')));",
+                  "const day = n => ours.find(i => i.bookId === Number(get(n)));",
+                  "pm.test(\"The late loans are shown\", () => { pm.expect(ours.map(i => i.bookId)).to.include.members([Number(get('oL1')), Number(get('oL2')), Number(get('oL3')), Number(get('oL6'))]); });",
+                  "pm.test(\"A loan that is not due yet is not shown\", () => { pm.expect(day('oL5')).to.equal(undefined); });",
+                  "pm.test(\"A loan due today is not late\", () => { pm.expect(day('oL4')).to.equal(undefined); });",
+                  "pm.test(\"Due yesterday is 1 day late\", () => { pm.expect(day('oL3').daysLate).to.equal(1); });",
+                  "pm.test(\"Every overdue loan shows the right number of days\", () => { pm.expect(day('oL1').daysLate).to.equal(3); pm.expect(day('oL2').daysLate).to.equal(10); pm.expect(day('oL6').daysLate).to.equal(6); });",
+                  "pm.test(\"Book and member are shown\", () => { pm.expect(day('oL2').title).to.equal(get('t14') + ' L2'); pm.expect(day('oL2').memberEmail.toLowerCase()).to.equal(get('oA').toLowerCase()); });",
+                  "pm.test(\"Longest overdue is first\", () => { pm.expect(ours.map(i => i.daysLate)).to.eql([10, 6, 3, 1]); const all = j.items.map(i => i.daysLate); pm.expect(all).to.eql([...all].sort((a, b) => b - a)); });",
+                  "pm.test(\"No message while there are overdue loans\", () => { pm.expect(j.message).to.equal(null); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans/overdue"
+          },
+          "response": []
+        },
+        {
+          "name": "The register shows 0 days late for the loan due today",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"L4 is listed and not late\", () => { const l = j.items.find(i => i.bookId === Number(get('oL4'))); pm.expect(l).to.exist; pm.expect(l.daysLate).to.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as A to return",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{oA}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A returns the loan that is 10 days late",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL2}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as librarian again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "The returned loan is no longer overdue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"L2 has disappeared, L1 is still there\", () => { const ids = j.items.map(i => i.bookId); pm.expect(ids).to.not.include(Number(get('oL2'))); pm.expect(ids).to.include(Number(get('oL1'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans/overdue"
+          },
+          "response": []
+        },
+        {
+          "name": "Extend the loan that is 3 days late",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "const l = JSON.parse(get('oLoans')).find(i => i.bookId === Number(get('oL1'))); set('devLoan', l.loanId);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Loan is extended\", () => { pm.expect(j.code).to.equal('extended'); pm.expect(j.loan.daysLate).to.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans/{{devLoan}}/extend"
+          },
+          "response": []
+        },
+        {
+          "name": "The extended loan is no longer overdue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"L1 has disappeared, L3 and L6 remain in order\", () => { const ours = j.items.filter(i => i.title.startsWith(get('t14'))); pm.expect(ours.map(i => i.bookId)).to.eql([Number(get('oL6')), Number(get('oL3'))]); pm.expect(ours.map(i => i.daysLate)).to.eql([6, 1]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans/overdue"
+          },
+          "response": []
+        },
+        {
+          "name": "The extended loan is still borrowed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"L1 is in the register with a future due date\", () => { const l = j.items.find(i => i.bookId === Number(get('oL1'))); pm.expect(l).to.exist; pm.expect(new Date(l.dueAt).getTime()).to.be.above(Date.now()); pm.expect(l.daysLate).to.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - log in as A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{oA}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - A returns L1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL1}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - A returns L3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL3}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - A returns L4",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL4}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - A returns L5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL5}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - log in as B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{oB}}\",\"password\":\"Test123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - B returns L6",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL6}}/return"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - log in as librarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{librarianEmail}}\",\"password\":\"{{librarianPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "No overdue loans of this test remain (message when the library has none)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Nothing of this test is listed\", () => { pm.expect(j.items.filter(i => i.title.startsWith(get('t14')))).to.have.lengthOf(0); });",
+                  "if (j.totalItems === 0) {",
+                  "  pm.test('No overdue loans: a message is shown', () => pm.expect(j.message).to.equal('There are no overdue loans.'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans/overdue"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - remove book L1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL1}}?confirm=true"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - remove book L2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL2}}?confirm=true"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - remove book L3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL3}}?confirm=true"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - remove book L4",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL4}}?confirm=true"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - remove book L5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL5}}?confirm=true"
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup - remove book L6",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{oL6}}?confirm=true"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Pregled zaloge",
       "item": [
         {
@@ -6368,14 +11623,17 @@
           "response": []
         },
         {
-          "name": "Reserve it",
+          "name": "Reserving a book with a free copy is rejected",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Code is copy_available\", () => { pm.expect(pm.response.json().code).to.equal('copy_available'); });"
                 ]
               }
             }
@@ -6383,31 +11641,21 @@
           "request": {
             "method": "POST",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/books/{{delId}}/reservations",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "books",
-                "{{delId}}",
-                "reservations"
-              ]
-            }
+            "url": "{{baseUrl}}/api/books/{{delId}}/reservations"
           },
           "response": []
         },
         {
-          "name": "Reserved book is not deleted",
+          "name": "Book that was not reserved can be deleted",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
-                  "pm.test(\"Code is book_reserved\", () => { pm.expect(pm.response.json().code).to.equal(\"book_reserved\"); });"
+                  "const get = k => pm.collectionVariables.get(k);",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v);",
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
                 ]
               }
             }
@@ -6415,23 +11663,7 @@
           "request": {
             "method": "DELETE",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/books/{{delId}}?confirm=true",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "books",
-                "{{delId}}"
-              ],
-              "query": [
-                {
-                  "key": "confirm",
-                  "value": "true"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/api/books/{{delId}}?confirm=true"
           },
           "response": []
         },

@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/{{vBook}}/return"
+method: POST
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 409", () => pm.response.to.have.status(409));
+      pm.test("Code is not_borrowed", () => { pm.expect(pm.response.json().code).to.equal('not_borrowed'); });
+    language: text/javascript
+order: 9000

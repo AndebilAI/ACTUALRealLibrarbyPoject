@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members/{{editMemberId}}"
+method: PUT
+body:
+  type: json
+  content: '{"firstName":"Marija","lastName":"Horvat","email":"other.{{editTag}}@example.com","phone":"031 555 666"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 409", () => pm.response.to.have.status(409));
+      const json = pm.response.json();
+      pm.test("Code is email_exists", () => pm.expect(json.code).to.eql("email_exists"));
+      pm.test("Error is on email", () => pm.expect(json.errors.email).to.be.a("string"));
+    language: text/javascript
+order: 8000

@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members?search=mark.{{searchTag}}@example.com"
+method: GET
+queryParams:
+  search: mark.{{searchTag}}@example.com
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const json = pm.response.json();
+      pm.test("Only Mark is found", () => {
+          pm.expect(json.count).to.eql(1);
+          pm.expect(json.members[0].firstName).to.eql("Mark");
+          pm.expect(json.members[0].email.toLowerCase()).to.eql("mark." + pm.collectionVariables.get("searchTag") + "@example.com");
+      });
+    language: text/javascript
+order: 10000

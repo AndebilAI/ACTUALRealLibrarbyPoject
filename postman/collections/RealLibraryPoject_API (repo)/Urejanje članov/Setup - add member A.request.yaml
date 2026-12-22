@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members"
+method: POST
+body:
+  type: json
+  content: '{"firstName":"Edit","lastName":"Me","email":"edit.{{editTag}}@example.com","phone":"041 111 222"}'
+scripts:
+  - type: beforeRequest
+    code: |-
+      const tag = "ed" + Date.now();
+      pm.collectionVariables.set("editTag", tag);
+      pm.collectionVariables.set("editTagUpper", tag.toUpperCase());
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", () => pm.response.to.have.status(201));
+      const member = pm.response.json().member;
+      pm.collectionVariables.set("editMemberId", member.id);
+      pm.collectionVariables.set("editMembershipNumber", member.membershipNumber);
+    language: text/javascript
+order: 2000

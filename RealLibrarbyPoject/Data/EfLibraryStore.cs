@@ -27,5 +27,20 @@ public class EfLibraryStore : ILibraryStore
     public void Add(Loan loan) => _db.Loans.Add(loan);
     public void Add(Reservation reservation) => _db.Reservations.Add(reservation);
 
+    public async Task<Dictionary<string, UserInfo>> UsersAsync(IEnumerable<string> userIds)
+    {
+        var ids = userIds.Distinct().ToList();
+        var users = await _db.Users.Where(u => ids.Contains(u.Id)).Select(u => new { u.Id, u.Email }).ToListAsync();
+        var members = (await _db.Members.Where(m => ids.Contains(m.UserId)).ToListAsync()).ToDictionary(m => m.UserId);
+
+        return users.ToDictionary(u => u.Id, u =>
+        {
+            var email = u.Email ?? "";
+            return members.TryGetValue(u.Id, out var m)
+                ? new UserInfo(u.Id, email, $"{m.FirstName} {m.LastName}".Trim(), m.MembershipNumber)
+                : new UserInfo(u.Id, email, email, null);
+        });
+    }
+
     public Task SaveAsync() => _db.SaveChangesAsync();
 }
