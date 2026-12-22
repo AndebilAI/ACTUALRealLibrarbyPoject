@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members?search=nobodyhasthisname{{searchTag}}"
+method: GET
+queryParams:
+  search: nobodyhasthisname{{searchTag}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const json = pm.response.json();
+      pm.test("Clear message and an empty list", () => {
+          pm.expect(json.code).to.eql("no_members_found");
+          pm.expect(json.message).to.eql("No members found.");
+          pm.expect(json.count).to.eql(0);
+          pm.expect(json.members).to.eql([]);
+      });
+    language: text/javascript
+order: 12000

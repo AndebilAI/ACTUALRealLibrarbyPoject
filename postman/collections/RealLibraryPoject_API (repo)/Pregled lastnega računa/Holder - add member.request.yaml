@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members"
+method: POST
+body:
+  type: json
+  content: '{"firstName":"Account","lastName":"Holder","email":"{{accHolderEmail}}","phone":"041 222 333"}'
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.set("accHolderEmail", "acc.holder_" + Date.now() + "@example.com");
+      pm.collectionVariables.set("accPassword", "MemberPass456!");
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", () => pm.response.to.have.status(201));
+      const member = pm.response.json().member;
+      pm.collectionVariables.set("accHolderId", member.id);
+      pm.collectionVariables.set("accHolderNumber", member.membershipNumber);
+    language: text/javascript
+order: 5000

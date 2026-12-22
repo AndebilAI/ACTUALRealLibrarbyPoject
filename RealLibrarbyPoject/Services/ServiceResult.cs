@@ -10,4 +10,8 @@ public record ServiceResult(
     string? Message = null,
     BookResponse? Book = null,
     IReadOnlyDictionary<string, string>? Errors = null,
-    PagedBooks? Page = null);
+    PagedBooks? Page = null,
+    int? QueuePosition = null,
+    string? Warning = null,
+    WaitingMember? NextWaiting = null,
+    LoanItem? Loan = null);

@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{baseUrl}}/api/account"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const json = pm.response.json();
+      pm.test("It is the other member's own data", () => {
+          pm.expect(json.member.firstName).to.eql("Other");
+          pm.expect(json.activeLoans.length).to.eql(0);
+          pm.expect(json.loanHistory.length).to.eql(0);
+      });
+      pm.test("Their own reservation: book Z, first in line", () => {
+          pm.expect(json.activeReservations.length).to.eql(1);
+          pm.expect(json.activeReservations[0].position).to.eql(1);
+      });
+      pm.test("Nothing of the holder is in the response", () => {
+          const text = pm.response.text().toLowerCase();
+          pm.expect(text).to.not.include(pm.collectionVariables.get("accHolderEmail").toLowerCase());
+          pm.expect(text).to.not.include("holder");
+      });
+    language: text/javascript
+order: 26000

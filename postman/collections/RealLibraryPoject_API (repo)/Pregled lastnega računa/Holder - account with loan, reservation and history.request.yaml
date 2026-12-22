@@ -1,0 +1,43 @@
+$kind: http-request
+url: "{{baseUrl}}/api/account"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const json = pm.response.json();
+      const bookX = Number(pm.collectionVariables.get("accBookX"));
+      const bookZ = Number(pm.collectionVariables.get("accBookZ"));
+
+      pm.test("Personal data is correct", () => {
+          pm.expect(json.member.id).to.eql(Number(pm.collectionVariables.get("accHolderId")));
+          pm.expect(json.member.firstName).to.eql("Account");
+          pm.expect(json.member.lastName).to.eql("Holder");
+          pm.expect(json.member.email.toLowerCase()).to.eql(pm.collectionVariables.get("accHolderEmail").toLowerCase());
+          pm.expect(json.member.phone).to.eql("041 222 333");
+          pm.expect(json.member.membershipNumber).to.eql(pm.collectionVariables.get("accHolderNumber"));
+      });
+      pm.test("No 'empty' message when there is something to show", () => pm.expect(json.message).to.eql(null));
+      pm.test("One active loan: book X, with a due date, not overdue", () => {
+          pm.expect(json.activeLoans.length).to.eql(1);
+          const loan = json.activeLoans[0];
+          pm.expect(loan.bookId).to.eql(bookX);
+          pm.expect(loan.title).to.eql("Account test book X");
+          pm.expect(new Date(loan.dueAt) > new Date(loan.borrowedAt)).to.eql(true);
+          pm.expect(loan.isOverdue).to.eql(false);
+      });
+      pm.test("One reservation: book Z, second in line", () => {
+          pm.expect(json.activeReservations.length).to.eql(1);
+          const reservation = json.activeReservations[0];
+          pm.expect(reservation.bookId).to.eql(bookZ);
+          pm.expect(reservation.title).to.eql("Account test book Z");
+          pm.expect(reservation.position).to.eql(2);
+      });
+      pm.test("History has the returned loan of book X", () => {
+          pm.expect(json.loanHistory.length).to.eql(1);
+          pm.expect(json.loanHistory[0].bookId).to.eql(bookX);
+          pm.expect(json.loanHistory[0].returnedAt).to.be.a("string");
+      });
+      pm.collectionVariables.set("accSnapshot", JSON.stringify(json));
+    language: text/javascript
+order: 21000

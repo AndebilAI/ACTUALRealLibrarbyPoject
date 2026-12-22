@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members/{{editMemberId}}"
+method: PUT
+body:
+  type: json
+  content: '{"firstName":"Marija","lastName":"Horvat","email":"edit.all.{{editTag}}@example.com","phone":"031 555 666"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const json = pm.response.json();
+      const tag = pm.collectionVariables.get("editTag");
+      pm.test("Everything is changed", () => {
+          pm.expect(json.member.firstName).to.eql("Marija");
+          pm.expect(json.member.lastName).to.eql("Horvat");
+          pm.expect(json.member.email.toLowerCase()).to.eql("edit.all." + tag + "@example.com");
+          pm.expect(json.member.phone).to.eql("031 555 666");
+      });
+    language: text/javascript
+order: 6000

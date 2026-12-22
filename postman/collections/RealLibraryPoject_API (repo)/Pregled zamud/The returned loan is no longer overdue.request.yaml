@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/loans/overdue"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("L2 has disappeared, L1 is still there", () => { const ids = j.items.map(i => i.bookId); pm.expect(ids).to.not.include(Number(get('oL2'))); pm.expect(ids).to.include(Number(get('oL1'))); });
+    language: text/javascript
+order: 32000

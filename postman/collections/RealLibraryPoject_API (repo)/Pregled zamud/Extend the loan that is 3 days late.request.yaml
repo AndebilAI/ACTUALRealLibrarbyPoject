@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/api/loans/{{devLoan}}/extend"
+method: POST
+scripts:
+  - type: beforeRequest
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      const l = JSON.parse(get('oLoans')).find(i => i.bookId === Number(get('oL1'))); set('devLoan', l.loanId);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("Loan is extended", () => { pm.expect(j.code).to.equal('extended'); pm.expect(j.loan.daysLate).to.equal(0); });
+    language: text/javascript
+order: 33000

@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{baseUrl}}/api/loans/overdue"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      const ours = j.items.filter(i => i.title.startsWith(get('t14')));
+      const day = n => ours.find(i => i.bookId === Number(get(n)));
+      pm.test("The late loans are shown", () => { pm.expect(ours.map(i => i.bookId)).to.include.members([Number(get('oL1')), Number(get('oL2')), Number(get('oL3')), Number(get('oL6'))]); });
+      pm.test("A loan that is not due yet is not shown", () => { pm.expect(day('oL5')).to.equal(undefined); });
+      pm.test("A loan due today is not late", () => { pm.expect(day('oL4')).to.equal(undefined); });
+      pm.test("Due yesterday is 1 day late", () => { pm.expect(day('oL3').daysLate).to.equal(1); });
+      pm.test("Every overdue loan shows the right number of days", () => { pm.expect(day('oL1').daysLate).to.equal(3); pm.expect(day('oL2').daysLate).to.equal(10); pm.expect(day('oL6').daysLate).to.equal(6); });
+      pm.test("Book and member are shown", () => { pm.expect(day('oL2').title).to.equal(get('t14') + ' L2'); pm.expect(day('oL2').memberEmail.toLowerCase()).to.equal(get('oA').toLowerCase()); });
+      pm.test("Longest overdue is first", () => { pm.expect(ours.map(i => i.daysLate)).to.eql([10, 6, 3, 1]); const all = j.items.map(i => i.daysLate); pm.expect(all).to.eql([...all].sort((a, b) => b - a)); });
+      pm.test("No message while there are overdue loans", () => { pm.expect(j.message).to.equal(null); });
+    language: text/javascript
+order: 27000

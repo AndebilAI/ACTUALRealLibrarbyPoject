@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members/{{editMemberId}}"
+method: PUT
+body:
+  type: json
+  content: '{"firstName":"Žana","lastName":"Novak","email":"edit.{{editTag}}@example.com","phone":"041 111 222"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const json = pm.response.json();
+      const tag = pm.collectionVariables.get("editTag");
+      pm.test("Code is member_updated", () => pm.expect(json.code).to.eql("member_updated"));
+      pm.test("Name and last name are changed", () => {
+          pm.expect(json.member.firstName).to.eql("Žana");
+          pm.expect(json.member.lastName).to.eql("Novak");
+      });
+      pm.test("Email and phone are unchanged", () => {
+          pm.expect(json.member.email.toLowerCase()).to.eql("edit." + tag + "@example.com");
+          pm.expect(json.member.phone).to.eql("041 111 222");
+      });
+      pm.test("Membership number is unchanged", () =>
+          pm.expect(json.member.membershipNumber).to.eql(pm.collectionVariables.get("editMembershipNumber")));
+    language: text/javascript
+order: 4000

@@ -15,4 +15,7 @@ public interface ILibraryStore
     void Add(Loan loan);
     void Add(Reservation reservation);
     Task SaveAsync();
+
+    /// <summary>Name, email and membership number for these login accounts (accounts that do not exist are left out).</summary>
+    Task<Dictionary<string, UserInfo>> UsersAsync(IEnumerable<string> userIds);
 }

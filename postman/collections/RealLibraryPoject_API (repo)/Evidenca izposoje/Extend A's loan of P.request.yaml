@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/loans/{{eLoanA}}/extend"
+method: POST
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("New due date is 14 days after the old one", () => { const days = (new Date(j.loan.dueAt) - new Date(get('eDueA'))) / 86400000; pm.expect(j.code).to.equal('extended'); pm.expect(days).to.be.within(13.99, 14.01); });
+      pm.test("Message shows the new date", () => { pm.expect(j.message).to.include(j.loan.dueAt.substring(0, 10)); });
+      set('eDueA', j.loan.dueAt);
+    language: text/javascript
+order: 20000

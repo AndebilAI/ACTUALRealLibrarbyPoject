@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/admin/users/{{roleCheckId}}/role"
+method: PUT
+body:
+  type: json
+  content: '{"role":"Librarian"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Code is role_unchanged", () => pm.expect(pm.response.json().code).to.eql("role_unchanged"));
+    language: text/javascript
+order: 19000

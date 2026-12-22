@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/{{vBook}}/return"
+method: POST
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("Returned late and the days are reported", () => { pm.expect(j.code).to.equal('returned_late'); pm.expect(j.message).to.include('4 day(s)'); });
+      pm.test("Free copies went up by one", () => { pm.expect(j.book.availableCopies).to.equal(2); });
+    language: text/javascript
+order: 19000

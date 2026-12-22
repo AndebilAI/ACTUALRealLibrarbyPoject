@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{baseUrl}}/api/admin/roles"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("The three roles exist", () =>
+          pm.expect(pm.response.json().roles).to.include.members(["Administrator", "Librarian", "Member"]));
+    language: text/javascript
+order: 13000

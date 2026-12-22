@@ -44,7 +44,9 @@ public sealed class DeleteBookTests : BookTestBase
     public async Task Delete_BookWithReservation_IsRejected()
     {
         var id = await AddBook();
+        await Service.BorrowAsync(id, "ana");   // a book with a free copy cannot be reserved
         await Service.ReserveAsync(id, "bor");
+        await Service.ReturnAsync(id, "ana");
 
         var result = await Service.DeleteAsync(id, confirmed: true);
 
@@ -98,7 +100,9 @@ public sealed class DeleteBookTests : BookTestBase
     public async Task Borrow_CopyReservedByAnotherUser_IsRejected()
     {
         var id = await AddBook();
+        await Service.BorrowAsync(id, "ana");
         await Service.ReserveAsync(id, "bor");
+        await Service.ReturnAsync(id, "ana");
 
         Assert.AreEqual("reserved_for_others", (await Service.BorrowAsync(id, "ana")).Code);
         Assert.AreEqual(ResultStatus.Ok, (await Service.BorrowAsync(id, "bor")).Status);

@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/inventory?search={{t05}}"
+method: GET
+queryParams:
+  search: "{{t05}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("X is there with 0 free copies", () => { const x = j.items.find(b => b.id === Number(get('aX'))); pm.expect(x).to.exist; pm.expect(x.availableCopies).to.equal(0); });
+    language: text/javascript
+order: 9000

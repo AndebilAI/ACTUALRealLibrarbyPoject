@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members/{{accHolderId}}?confirm=true"
+method: DELETE
+queryParams:
+  confirm: "true"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Code is member_deleted", () => pm.expect(pm.response.json().code).to.eql("member_deleted"));
+    language: text/javascript
+order: 36000

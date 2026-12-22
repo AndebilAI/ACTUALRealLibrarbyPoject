@@ -77,7 +77,11 @@ public class BooksController : ControllerBase
     {
         if (result.Page != null) return Ok(result.Page);
 
-        var body = new { code = result.Code, message = result.Message, book = result.Book, errors = result.Errors };
+        var body = new
+        {
+            code = result.Code, message = result.Message, book = result.Book, errors = result.Errors,
+            queuePosition = result.QueuePosition, warning = result.Warning, nextWaiting = result.NextWaiting
+        };
         return result.Status switch
         {
             ResultStatus.Created => CreatedAtAction(nameof(Get), new { id = result.Book!.Id }, body),

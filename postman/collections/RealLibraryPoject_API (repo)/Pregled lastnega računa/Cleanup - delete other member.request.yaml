@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members/{{accOtherId}}?confirm=true"
+method: DELETE
+queryParams:
+  confirm: "true"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Reservation was cancelled", () =>
+          pm.expect(pm.response.json().message).to.include("1 active reservation(s) were cancelled"));
+    language: text/javascript
+order: 32000

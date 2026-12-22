@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/loans"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      const l = j.items.find(i => i.bookId === Number(get('vBook')) && i.memberEmail.toLowerCase() === get('vA').toLowerCase());
+      pm.test("Loan is in the register", () => { pm.expect(l).to.exist; });
+      set('vLoan', l ? l.loanId : '');
+    language: text/javascript
+order: 16000

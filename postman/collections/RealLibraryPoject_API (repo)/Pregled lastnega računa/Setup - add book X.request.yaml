@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books"
+method: POST
+body:
+  type: json
+  content: '{"title":"Account test book X","author":"Test Author","isbn":"{{accIsbnX}}"}'
+scripts:
+  - type: beforeRequest
+    code: |-
+      const digits = "978" + String(Math.floor(Math.random() * 1e9)).padStart(9, "0");
+      let sum = 0;
+      for (let i = 0; i < 12; i++) sum += Number(digits[i]) * (i % 2 === 0 ? 1 : 3);
+      pm.collectionVariables.set("accIsbnX", digits + ((10 - (sum % 10)) % 10));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", () => pm.response.to.have.status(201));
+      const book = pm.response.json().book;
+      pm.test("Book has exactly one copy", () => pm.expect(book.totalCopies).to.eql(1));
+      pm.collectionVariables.set("accBookX", book.id);
+    language: text/javascript
+order: 2000

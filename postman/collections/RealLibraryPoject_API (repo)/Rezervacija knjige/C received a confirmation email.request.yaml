@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/dev/last-email?to={{rC}}"
+method: GET
+queryParams:
+  to: "{{rC}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const get = k => pm.collectionVariables.get(k);
+      const set = (k, v) => pm.collectionVariables.set(k, v);
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test("Email is addressed to C and says number 2", () => { pm.expect(j.to.toLowerCase()).to.equal(get('rC').toLowerCase()); pm.expect(j.body).to.include('number 2'); });
+    language: text/javascript
+order: 16000

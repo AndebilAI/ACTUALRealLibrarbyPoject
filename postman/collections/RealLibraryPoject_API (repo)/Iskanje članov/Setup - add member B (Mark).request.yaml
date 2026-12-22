@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members"
+method: POST
+body:
+  type: json
+  content: '{"firstName":"Mark","lastName":"{{searchTag}}","email":"mark.{{searchTag}}@example.com"}'
+scripts:
+  - type: afterResponse
+    code: pm.test("Status is 201", () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 3000

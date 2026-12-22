@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/members?search={{searchPartial}}"
+method: GET
+queryParams:
+  search: "{{searchPartial}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Both members are found by the end of the last name", () => pm.expect(pm.response.json().count).to.eql(2));
+    language: text/javascript
+order: 7000
